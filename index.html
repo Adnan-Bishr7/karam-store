@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#382342">
+<title>كرم ستور — البيع</title>
+<link rel="manifest" href="manifest-sale.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root { --bg:#f8f0fa; --card:#fffafd; --ink:#342039; --mute:#6e5772; --line:#eaddf1; --acc:#882b64; --ok:#137333; --bad:#c5221f; --warn:#b26a00; --pink:#ffdeeb; --iris:#eee7ff; --gold:#fff0c5; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:Tahoma, Arial, sans-serif; background:var(--bg); color:var(--ink); font-size:16px; }
+  button { font:inherit; cursor:pointer; }
+  .wrap { max-width:720px; margin:0 auto; padding:10px 12px 70px; }
+  .bar { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; background:#382342; color:#fff; position:sticky; top:0; z-index:5; }
+  .brand { display:flex; align-items:center; gap:8px; font-weight:bold; white-space:nowrap; }
+  .mark { width:34px; height:34px; border-radius:10px; background:#fcf9f0 url(icons/mark.png) center/cover; }
+  .bar > span:last-child { display:flex; flex-wrap:wrap; gap:4px; justify-content:flex-end; }
+  .pill { font-size:12px; padding:3px 8px; border-radius:999px; background:#f3e9f6; color:var(--mute); border:0; white-space:nowrap; }
+  .pill.on { background:#e6f4ea; color:var(--ok); } .pill.off { background:#fce8e6; color:var(--bad); } .pill.wait { background:#fff4e5; color:var(--warn); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:10px; }
+  label { display:block; font-size:13px; color:var(--mute); margin:10px 0 4px; }
+  input, select { width:100%; padding:12px; font-size:17px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  input:focus { outline:2px solid var(--acc); border-color:transparent; }
+  .row { display:flex; gap:10px; } .row > div { flex:1; min-width:0; }
+  .results { margin-top:6px; border:1px solid var(--line); border-radius:10px; overflow:hidden; display:none; }
+  .results button { display:flex; justify-content:space-between; width:100%; padding:13px 12px; border:0; border-bottom:1px solid var(--line); background:#fff; font-size:16px; text-align:right; }
+  .results button:last-child { border-bottom:0; } .results button:active { background:#f6ecf8; }
+  .results small { color:var(--mute); }
+  .sel { margin-top:8px; padding:10px 12px; border-radius:10px; background:#f6ecf8; display:none; }
+  .types, .seg { display:flex; gap:8px; margin-top:10px; }
+  .types button, .seg button { flex:1; padding:11px 4px; border-radius:10px; border:1px solid var(--line); background:#fff; font-size:15px; }
+  .types button.act, .seg button.act { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .types button.act.ret { background:var(--bad); border-color:var(--bad); }
+  .seg button.act.warnb { background:var(--warn); border-color:var(--warn); }
+  .btn { width:100%; padding:14px; margin-top:12px; font-size:17px; border:0; border-radius:12px; background:var(--acc); color:#fff; font-weight:bold; }
+  .btn.sec { background:#f3e9f6; color:var(--ink); font-weight:normal; }
+  .btn:disabled { opacity:.5; }
+  .stepper { display:flex; gap:6px; } .stepper input { text-align:center; }
+  .stepper button { width:48px; flex:none; border:1px solid var(--line); background:#fff; border-radius:10px; font-size:22px; color:var(--acc); }
+  .chips { display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; }
+  .chips button { flex:none; border:1px solid var(--line); background:var(--pink); border-radius:999px; padding:8px 12px; font-size:14px; color:var(--ink); }
+  .chips button:nth-child(even) { background:var(--iris); } .chips button:nth-child(3n) { background:var(--gold); }
+  .line { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); gap:8px; }
+  .line:last-child { border-bottom:0; } .line.new { animation:flash 1s ease; }
+  @keyframes flash { from { background:#ffdeeb } to { background:transparent } }
+  .line .x { border:0; background:none; color:var(--bad); font-size:22px; padding:0 6px; }
+  .ret-tag { color:var(--bad); font-weight:bold; }
+  .total { display:flex; justify-content:space-between; font-weight:bold; font-size:18px; margin-top:8px; }
+  .msg { margin-top:10px; padding:10px; border-radius:10px; display:none; }
+  .msg.ok { display:block; background:#e6f4ea; color:var(--ok); } .msg.err { display:block; background:#fce8e6; color:var(--bad); }
+  .hint { font-size:12px; color:var(--mute); margin-top:4px; }
+  .num { direction:ltr; unicode-bidi:isolate; }
+  .top2 { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  progress { width:100%; height:14px; accent-color:#ad3b80; margin-top:8px; }
+  .big { font-size:24px; font-weight:bold; }
+  .task { display:flex; gap:10px; align-items:center; background:var(--pink); padding:10px 12px; border-radius:12px; margin:8px 0; }
+  .task:nth-child(even) { background:var(--iris); } .task:nth-child(3n) { background:var(--gold); }
+  .task span { flex:1; overflow-wrap:anywhere; }
+  .task button { border:1px solid var(--line); background:#fff; border-radius:10px; padding:6px 12px; font-size:15px; }
+  .switch { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:14px; color:var(--mute); }
+  .switch input { width:auto; }
+  /* الشريط الثابت تحت: المجموع دايماً قدّامها */
+  #sumBar { position:fixed; left:0; right:0; bottom:0; z-index:8; background:#382342; color:#fff; display:flex; align-items:center; gap:8px;
+            padding:5px 10px calc(5px + env(safe-area-inset-bottom)); box-shadow:0 -3px 10px #38234233; }
+  #sumBar .info { flex:1; display:flex; align-items:baseline; gap:8px; line-height:1.2; }
+  #sumBar .info b { font-size:17px; white-space:nowrap; } #sumBar .info small { color:#ecd6ed; font-size:11px; }
+  #sumBar button { border:0; border-radius:10px; background:#f6c1dc; color:#382342; font-weight:bold; font-size:15px; padding:7px 14px; }
+  body.typing #sumBar { display:none; }       /* وقت لوحة الكتابة مفتوحة الشريط بيختفي */
+  .totTop { background:#f6c1dc; color:#382342; font-weight:bold; font-size:14px; }
+  #saveBtn2 { background:#1e7a4d; }
+  #sumBar button:disabled { opacity:.45; }
+  /* شاشة الدخول */
+  #gate { position:fixed; inset:0; z-index:50; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:24px; text-align:center;
+          background:linear-gradient(150deg,#ffd9ec,#eee2ff 60%,#fff0cd); transition:transform .8s cubic-bezier(.7,0,.3,1), opacity .8s; }
+  #gate.up { transform:translateY(-105%); opacity:0; }
+  #gate .logo { width:150px; height:150px; border-radius:30px; background:#fcf9f0 url(icons/logo.jpg) center/cover; box-shadow:0 10px 30px #88296433; }
+  #gate h1 { margin:6px 0 0; font-size:28px; } #gate p { margin:0; color:var(--mute); max-width:320px; }
+  #gate .btn { max-width:320px; font-size:19px; padding:16px; }
+  #gate .msg { max-width:320px; width:100%; }
+  .pop { animation:pop .5s ease; } @keyframes pop { 0% { transform:scale(.6); opacity:0 } 70% { transform:scale(1.08) } 100% { transform:scale(1); opacity:1 } }
+  #app.show { animation:fade .6s ease; } @keyframes fade { from { opacity:0; transform:translateY(12px) } to { opacity:1; transform:none } }
+  /* المنبّه */
+  #alarm { position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center; background:#382342cc; padding:20px; }
+  #alarm .box { background:#fffafd; border-radius:20px; padding:22px; max-width:380px; width:100%; text-align:center; animation:pop .4s ease; }
+  #alarm h2 { margin:0 0 6px; font-size:24px; } #alarm p { color:var(--mute); margin:0 0 6px; }
+  #pinView { max-width:360px; margin:60px auto; text-align:center; }
+  #pinView .logo { width:120px; height:120px; margin:0 auto 6px; border-radius:24px; background:#fcf9f0 url(icons/logo.jpg) center/cover; }
+  /* وضع المدير: ألوان صفحة الإدارة، وبلا دوام ولا هدف ولا مهام */
+  html.owner { --bg:#eef4f6; --card:#fbfeff; --ink:#173841; --mute:#4f6a73; --line:#cfe0e6; --acc:#15566d; --pink:#e3f0f4; --iris:#e9eef8; --gold:#f4efe1; }
+  html.owner .bar, html.owner #sumBar { background:#173841; } html.owner #sumBar button, html.owner .totTop { background:#bfe3ee; color:#173841; }
+  html.owner #goalCard, html.owner #taskCard, html.owner #attCard, html.owner #shiftPill, html.owner #gate { display:none !important; }
+  html.owner .brand::after { content:' — المدير'; font-weight:normal; font-size:13px; color:#bfe3ee; }
+  @media (min-width:760px) { .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; } }
+</style>
+</head>
+<body>
+<div id="pinView" class="card" style="display:none">
+  <div class="logo"></div>
+  <label id="pinLbl">رمز الدخول</label>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+  <button class="btn" onclick="login()">دخول</button>
+  <div id="pinMsg" class="msg"></div>
+</div>
+
+<div id="gate">
+  <div class="logo pop"></div>
+  <h1 id="gateTitle">أهلاً 🌷</h1>
+  <p id="gateSub"></p>
+  <button id="btnIn" class="btn" onclick="clockIn()" style="display:none">تسجيل دخول الدوام</button>
+  <div id="gateMsg" class="msg"></div>
+  <p id="gatePend" class="hint"></p>
+</div>
+<div id="alarm"><div class="box"><h2 id="alTitle"></h2><p id="alText"></p><div id="alBtns"></div></div></div>
+
+<div id="app" style="display:none">
+  <div class="bar">
+    <span class="brand"><span class="mark"></span>كرم ستور</span>
+    <span><button id="totTop" class="pill totTop num" onclick="document.getElementById('invCard').scrollIntoView({behavior:'smooth'})">🧾 0</button> <span id="shiftPill" class="pill" style="display:none"></span> <button class="pill" onclick="refreshAll()">تحديث</button> <span id="net" class="pill">…</span> <span id="pending" class="pill">كل شيء مُرسل</span></span>
+  </div>
+  <div class="wrap">
+    <div class="card" id="quickCard" style="display:none">
+      <div class="hint" style="margin:0 0 6px">الأكثر بيعاً — اضغطي للاختيار</div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <label style="margin-top:0">الصنف</label>
+        <input id="q" placeholder="اكتبي أول حرفين من اسم الصنف" autocomplete="off" oninput="search()">
+        <div id="results" class="results"></div>
+        <div id="sel" class="sel"></div>
+        <div class="types">
+          <button id="tSale" class="act" onclick="setType('بيع')">بيع</button>
+          <button id="tRet" onclick="setType('مرتجع')">مرتجع</button>
+        </div>
+        <div class="row">
+          <div><label id="qtyLbl">الكمية</label>
+            <div class="stepper"><button onclick="step(-1)">−</button><input id="qty" type="number" inputmode="decimal" min="0" step="any" oninput="preview()"><button onclick="step(1)">+</button></div>
+            <select id="qtyUnit" onchange="preview()" style="display:none;margin-top:6px"></select></div>
+        </div>
+        <div class="row">
+          <div><label>الخصم (ل.س)</label><input id="disc" type="number" inputmode="numeric" min="0" step="any" oninput="preview()"></div>
+        </div>
+        <div id="preview" class="sel"></div>
+        <div id="unkBox" style="display:none">
+          <div class="row">
+            <div><label>السعر (ل.س)</label><input id="uprice" type="number" inputmode="numeric" min="0" step="any" oninput="preview()"></div>
+            <div><label>وصف قصير</label><input id="udesc" autocomplete="off"></div>
+          </div>
+        </div>
+        <div class="hint">إذا بعتِ بغير السعر المكتوب، اكتبي الفرق بخانة الخصم.</div>
+        <button class="btn" onclick="addLine()">＋ أضف للفاتورة</button>
+        <div id="addMsg" class="msg"></div>
+        <button id="saveBtn2" class="btn" onclick="saveBasket()">✓ تسجيل البيع</button>
+        <div id="saveMsg" class="msg"></div>
+        <div class="hint" id="payNote"></div>
+      </div>
+
+      <div class="card" id="invCard">
+        <div class="top2"><strong>الفاتورة الحالية</strong><span class="hint">آخر صنف فوق</span></div>
+        <div id="basket"><div class="hint">لسا ما في أصناف.</div></div>
+        <div class="total"><span>المجموع</span><span id="sum" class="num">0</span></div>
+        <label>طريقة الدفع</label>
+        <div class="seg" id="paySeg">
+          <button data-v="cash" class="act" onclick="setPay('cash')">نقدي</button>
+          <button data-v="debt" onclick="setPay('debt')">دين</button>
+          <button data-v="dep" onclick="setPay('dep')">من العربون</button>
+        </div>
+        <div id="payBox" style="display:none">
+          <div class="row">
+            <div><label>اسم الزبون</label><input id="payName" list="custList" autocomplete="off"></div>
+            <div><label id="payAmtLbl">المبلغ يلي ما دفعه</label><input id="payAmt" type="number" inputmode="numeric" min="0" step="any"></div>
+          </div>
+          <div class="hint" id="payHint"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>قبض أو مصروف (بدون بيع)</strong>
+      <div class="seg" id="opSeg">
+        <button data-v="تسديد" class="act" onclick="setOp('تسديد')">تسديد دين</button>
+        <button data-v="عربون" onclick="setOp('عربون')">عربون</button>
+        <button data-v="exp" onclick="setOp('exp')">مصروف من الدرج</button>
+      </div>
+      <div class="row">
+        <div><label id="opNameLbl">اسم الزبون</label><input id="opName" list="custList" autocomplete="off"></div>
+        <div><label>المبلغ (ل.س)</label><input id="opAmt" type="number" inputmode="numeric" min="0" step="any"></div>
+      </div>
+      <div class="hint" id="opHint">الزبون دفع من دينه القديم — المبلغ بيدخل الدرج.</div>
+      <button class="btn sec" onclick="saveOp()">تسجيل</button>
+      <div id="opMsg" class="msg"></div>
+    </div>
+    <datalist id="custList"></datalist>
+
+    <div class="card">
+      <strong>آخر ما سُجّل من هذا الجهاز</strong>
+      <div id="log" class="hint">—</div>
+    </div>
+
+    <div class="card" id="goalCard">
+      <div class="top2"><strong>هدف اليوم 🎯</strong><span class="hint num" id="goalTxt"></span></div>
+      <progress id="goalBar" max="1000000" value="0"></progress>
+    </div>
+    <div class="card">
+      <div class="top2"><strong>رصيد الدرج المتوقع 💰</strong><span class="hint" id="drawerTime"></span></div>
+      <div class="big num" id="drawerVal">—</div>
+      <div class="hint">إذا عدّيتي الدرج ولقيتي زيادة، يعني في بيعة ما انسجّلت — سجّليها.</div>
+    </div>
+    <div class="card" id="taskCard" style="display:none">
+      <div class="top2"><strong>مهام اليوم ✨</strong><span class="hint" id="taskCount"></span></div>
+      <div id="taskList"></div>
+      <div id="taskMsg" class="hint"></div>
+    </div>
+    <div class="card" id="attCard">
+      <strong>الدوام ⏱</strong> <span id="attState" class="hint"></span>
+      <div class="hint" id="weekTxt"></div>
+      <label class="switch"><input type="checkbox" id="wakeChk" onchange="toggleWake()" checked> خلّي الشاشة شغّالة وقت الدوام (مشان المنبهات)</label>
+      <button id="btnOut" class="btn sec" style="display:none" onclick="clockOut(false)">تسجيل خروج</button>
+      <div id="attMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <div id="sumBar">
+    <div class="info" onclick="document.getElementById('invCard').scrollIntoView({behavior:'smooth'})">
+      <b class="num" id="barSum">0</b><small id="barCount">الفاتورة فاضية</small>
+    </div>
+    <button id="saveBtn" onclick="saveBasket()" disabled>تسجيل ✓</button>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+  /* ============ التخزين عالجهاز ============ */
+  var K = { pin: 'shop_sale_pin', items: 'shop_items', queue: 'shop_queue', log: 'shop_log', ops: 'shop_ops', cust: 'shop_cust',
+    prof: 'k_prof', att: 'k_att', attq: 'k_attq', freq: 'k_freq', pcash: 'k_pcash', drawer: 'k_drawer', tasks: 'k_tasks', day: 'k_day', ot: 'k_ot', ack: 'k_ack', week: 'k_week' };
+  /* نفس الشاشة بتشتغل للمدير إذا الرابط فيه ?m=owner: بلا دوام ولا منبهات، والبيعات بتتعلّم «شاشة المدير» */
+  var OWNER = /[?&]m=owner/.test(location.search);
+  if (OWNER) { Object.keys(K).forEach(function (k) { K[k] = 'o_' + K[k]; }); document.documentElement.classList.add('owner'); document.title = 'كرم ستور — بيع المدير'; }
+  var FN = OWNER ? { pin: 'dash', items: 'adm_items', customers: 'adm_customers', sales: 'adm_submitSales', ops: 'adm_submitOps', drawer: 'adm_drawer' }
+                 : { pin: 'sale', items: 'api_items', customers: 'api_customers', sales: 'api_submitSales', ops: 'api_submitOps', drawer: 'api_drawer' };
+  var items = [], chosen = null, type = 'بيع', basket = [], syncing = false, pay = 'cash', op = 'تسديد';
+  var prof = ls(K.prof) || { name: 'رغد', goal: 1000000, workStart: '11:00', clockFrom: '10:30', shiftHours: 8, shop: { lat: 0, lng: 0, radius: 80, strict: false }, workDays: [6, 0, 1, 2, 3, 4] };
+  var alarmKind = '', alarmTimer = null, outArmed = 0, endSnooze = 0, wakeLock = null;
+
+  function $(id) { return document.getElementById(id); }
+  function norm(s) { return String(s || '').replace(/[ً-ْ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim(); }
+  function show(id, ok, text) { var m = $(id); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = text; }
+  function nowD() { return new Date(Date.now() + (window.DEMO_OFFSET || 0) * 60000); }
+  function nowMin() { var d = nowD(); return d.getHours() * 60 + d.getMinutes(); }
+  function today() { var d = nowD(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function mm(x) { var p = String(x || '').split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+  function hhmm(m) { m = ((m % 1440) + 1440) % 1440; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); }
+  function dur(m) { m = Math.max(0, Math.round(m)); return Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2); }
+  function dayLs(k) { var r = ls(k); return r && r.d === today() ? r : null; }
+  function pendingCount() { return (ls(K.queue) || []).length + (ls(K.ops) || []).length + (ls(K.attq) || []).length; }
+
+  /* ============ الأصوات (ملفات من مكتبة Mixkit بمجلد sounds) ============ */
+  var SND = { pre: 'pre', welcome: 'welcome', task: 'task', goal: 'goal', out: 'out', alarm: 'alarm', drawer: 'alarm', sale: 'sale' }, audios = {}, actx;
+  function audioOf(n) { var f = SND[n]; if (!audios[f]) { audios[f] = new Audio('sounds/' + f + '.mp3'); audios[f].preload = 'auto'; } return audios[f]; }
+  function sound(n) {
+    try {
+      if (n === 'add') {                        // نقرة خفيفة لما ينضاف صنف
+        var A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+        actx = actx || new A(); if (actx.resume) actx.resume();
+        [880, 1175].forEach(function (f, i) {
+          var t = actx.currentTime + 0.02 + i * 0.09, o = actx.createOscillator(), g = actx.createGain();
+          o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.15, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.15);
+        });
+        return;
+      }
+      if (!SND[n]) return;
+      if (n === 'alarm' || n === 'drawer') { if (navigator.vibrate) navigator.vibrate([280, 140, 280, 140, 520, 230, 280, 140, 520]); }
+      var a = audioOf(n), times = (n === 'alarm' || n === 'drawer') ? 3 : 1;   // المنبّه بيرن 3 مرات ورا بعض
+      a.pause(); a.currentTime = 0; a.volume = 1;
+      a.onended = function () { if (--times > 0) { a.currentTime = 0; a.play().catch(function () { }); } };
+      a.play().catch(function () { });
+    } catch (e) { }
+  }
+  function stopSound() { Object.keys(audios).forEach(function (k) { try { audios[k].onended = null; audios[k].pause(); } catch (e) { } }); }
+
+  /* ============ الدخول بالرمز ============ */
+  function boot() {
+    if (OWNER) $('pinLbl').textContent = 'رمز لوحة التحكم (المدير)';
+    items = ls(K.items) || []; fillCust(ls(K.cust) || []);
+    if (ls(K.pin)) start(); else $('pinView').style.display = 'block';
+  }
+  function login() {
+    var pin = $('pin').value.trim();
+    call('api_login', [pin, FN.pin]).then(function () { ls(K.pin, pin); start(); })
+      .catch(function (e) { show('pinMsg', false, e && e.message ? e.message : 'تعذّر الدخول — أول مرة لازم يكون في نت'); });
+  }
+  function start() {
+    $('pinView').style.display = 'none';
+    if (OWNER) {
+      $('app').style.display = 'block'; renderBasket(); renderLog(); renderChips(); renderDrawer(); updateStatus();
+      refreshItems(); loadDrawer(); sync();
+      setInterval(sync, 15000); setInterval(loadDrawer, 5 * 60000); setInterval(refreshItems, 15 * 60000);
+      window.addEventListener('online', function () { updateStatus(); sync(); }); window.addEventListener('offline', updateStatus);
+      return;
+    }
+    renderAtt(); renderBasket(); renderLog(); renderChips(); renderGoal(); renderDrawer(); renderTasks(ls(K.tasks) || []); renderWeek(); updateStatus();
+    refreshAll();
+    setInterval(sync, 15000);
+    setInterval(tick, 20000);
+    setInterval(function () { loadTasks(); loadDrawer(); }, 5 * 60000);
+    setInterval(function () { refreshItems(); loadProfile(); loadWeek(); }, 15 * 60000);
+    window.addEventListener('online', function () { updateStatus(); sync(); });
+    window.addEventListener('offline', updateStatus);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { tick(); sync(); requestWake(); } });
+    tick();
+  }
+  function refreshAll() { if (OWNER) { refreshItems(); loadDrawer(); sync(); return; } refreshItems(); loadProfile(); serverAtt(); loadTasks(); loadDrawer(); loadWeek(); sync(); updateStatus(); }
+  function authFail(e) { if (e && /الرمز/.test(e.message)) { ls(K.pin, null); location.reload(); } }
+  function refreshItems() {
+    call(FN.items, [ls(K.pin)]).then(function (list) { items = list; ls(K.items, list); renderChips(); }).catch(authFail);
+    call(FN.customers, [ls(K.pin)]).then(function (list) { ls(K.cust, list); fillCust(list); }).catch(function () { });
+  }
+  function loadProfile() { call('api_profile', [ls(K.pin)]).then(function (p) { prof = p; ls(K.prof, p); renderGoal(); renderAtt(); }).catch(function () { }); }
+  function fillCust(list) {
+    var dl = $('custList'); dl.innerHTML = '';
+    list.forEach(function (n) { var o = document.createElement('option'); o.value = n; dl.appendChild(o); });
+  }
+
+  /* ============ الدوام: كل شي بيصير عالجهاز أول، وبينبعت لما يكون في نت ============ */
+  /* الدوام المفتوح بيضل محفوظ حتى لو عدّى نص الليل */
+  function att() { var r = ls(K.att); var T = nowD().getTime(); if (r && (r.d === today() || (r.in && !r.out && r.ts && T - r.ts < 18 * 3600000) || (r.out && r.outTs && T - r.outTs < 3 * 3600000))) return r; return { d: today(), in: '', out: '' }; }
+  function saveAtt(a) { ls(K.att, a); }
+  function endMin(a) { return Math.max(mm(a.in), mm(prof.workStart)) + prof.shiftHours * 60; }
+  function rel(m, a) { return (((m - mm(a.in)) % 1440) + 1440) % 1440; }
+  function effEnd(a) { return a.ot != null ? rel(a.ot, a) : rel(endMin(a), a); }
+  function serverAtt() {
+    call('api_attToday', [ls(K.pin)]).then(function (s) {
+      var a = att(), q = ls(K.attq) || [];
+      if (q.length) return;                                   // في تسجيلات عالجهاز لسا ما انبعتت — الجهاز أصدق
+      if ((s.in && s.in !== a.in) || (s.out && s.out !== a.out)) { ls(K.att, { d: today(), in: s.in, out: s.out, ts: Date.now() }); renderAtt(); }
+    }).catch(function () { });
+  }
+  function getPos(ms) {
+    return new Promise(function (res) {
+      if (!navigator.geolocation) return res(null);
+      navigator.geolocation.getCurrentPosition(function (p) { res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }); },
+        function () { res(null); }, { enableHighAccuracy: true, timeout: ms, maximumAge: 60000 });
+    });
+  }
+  function distM(a1, o1, a2, o2) {
+    var R = 6371000, t = Math.PI / 180, dA = (a2 - a1) * t, dO = (o2 - o1) * t;
+    var h = Math.sin(dA / 2) * Math.sin(dA / 2) + Math.cos(a1 * t) * Math.cos(a2 * t) * Math.sin(dO / 2) * Math.sin(dO / 2);
+    return Math.round(2 * R * Math.asin(Math.sqrt(h)));
+  }
+  function checkPlace(pos) {
+    var s = prof.shop || {};
+    if (!s.strict || !s.lat) return '';
+    if (!pos) return 'فعّلي الموقع (GPS) واسمحي للتطبيق يستعمله، وبعدين جرّبي.';
+    var d = distM(s.lat, s.lng, pos.lat, pos.lng);
+    if (d > (s.radius || 80) + Math.min(pos.acc || 0, 150)) return 'التسجيل مرفوض: أنتِ على بعد ' + d + ' متر من المحل.';
+    return '';
+  }
+  function pushAtt(kind, pos) {
+    var q = ls(K.attq) || []; q.push({ id: uid(), kind: kind, ts: nowD().getTime(), pos: pos }); ls(K.attq, q);
+  }
+  function clockIn() {
+    var now = nowMin();
+    if (now < mm(prof.clockFrom)) return show('gateMsg', false, 'تسجيل الدخول بيبلش الساعة ' + prof.clockFrom + '.');
+    show('gateMsg', true, 'جارٍ تحديد الموقع…'); $('btnIn').disabled = true;
+    getPos(12000).then(function (pos) {
+      $('btnIn').disabled = false;
+      var bad = checkPlace(pos); if (bad) return show('gateMsg', false, bad);
+      saveAtt({ d: today(), in: hhmm(nowMin()), out: '', ts: nowD().getTime() }); pushAtt('in', pos); syncAtt();
+      gateOpen(true);
+    });
+  }
+  function clockOut(fromAlarm) {
+    var a = att(), pend = (ls(K.queue) || []).length + (ls(K.ops) || []).length;
+    if (pend && navigator.onLine) { sync(); return show('attMsg', false, 'في ' + pend + ' عملية لسا ما انبعتت. استني لحتى يصير «كل شيء مُرسل» فوق، وبعدين سجّلي خروج.'); }
+    if (!fromAlarm && Date.now() - outArmed > 5000) { outArmed = Date.now(); return show('attMsg', true, 'اضغطي «تسجيل خروج» مرة تانية للتأكيد.'); }
+    show('attMsg', true, 'جارٍ تحديد الموقع…');
+    getPos(8000).then(function (pos) {
+      var bad = checkPlace(pos); if (bad) return show('attMsg', false, bad);
+      a.out = hhmm(nowMin()); a.outTs = nowD().getTime(); saveAtt(a); pushAtt('out', pos); syncAtt();
+      alarmClose(); releaseWake(); sound('out'); window.scrollTo(0, 0); gateShow('out');
+    });
+  }
+  function syncAtt() {
+    var q = ls(K.attq) || []; if (!q.length || !navigator.onLine) return updateStatus();
+    call('api_clockSync', [ls(K.pin), q]).then(function (r) {
+      var ok = {}; (r.accepted || []).forEach(function (id) { ok[id] = 1; });
+      ls(K.attq, (ls(K.attq) || []).filter(function (e) { return !ok[e.id]; })); updateStatus(); loadWeek();
+    }).catch(function () { updateStatus(); });
+  }
+
+  /* شاشة الدخول */
+  function gateShow(mode) {
+    var g = $('gate'), n = prof.name || '', a = att();
+    $('app').style.display = 'none'; g.style.display = 'flex'; g.classList.remove('up');
+    $('btnIn').style.display = mode === 'in' ? 'block' : 'none';
+    $('gateMsg').className = 'msg';
+    $('gateTitle').textContent = mode === 'in' ? 'أهلاً ' + n + ' 🌷' : 'شكراً يا ' + n + ' 💜';
+    $('gateSub').textContent = mode === 'in' ? 'سجّلي بداية الدوام لتفتحي شاشة البيع.' : 'يعطيكِ العافية على شغلك اليوم. دخول ' + a.in + ' — خروج ' + a.out;
+    var p = pendingCount();
+    $('gatePend').textContent = p ? '📶 في ' + p + ' عملية محفوظة عالجهاز، بتنبعت لحالها أول ما يجي نت. لا تمسحي التطبيق.' : '';
+  }
+  function gateOpen(animated) {
+    var g = $('gate'), app = $('app');
+    if (!animated) { g.style.display = 'none'; app.style.display = 'block'; renderAtt(true); return; }
+    $('btnIn').style.display = 'none'; $('gateMsg').className = 'msg';
+    var h = $('gateTitle'); h.textContent = 'يعطيكِ العافية يا ' + (prof.name || '') + ' 🌷'; h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop');
+    $('gateSub').textContent = 'يوم بيع موفق معنا!';
+    sound('welcome'); requestWake();
+    setTimeout(function () {
+      app.style.display = 'block'; app.classList.add('show'); g.classList.add('up');
+      setTimeout(function () { g.style.display = 'none'; renderAtt(true); }, 850);
+    }, 1700);
+  }
+  function renderAtt(inside) {
+    var a = att();
+    if (!a.in) return gateShow('in');
+    if (a.out) return gateShow('out');
+    if (!inside && $('gate').style.display !== 'none') return gateOpen(false);
+    var end = endMin(a), outFrom = end - 120, now = rel(nowMin(), a), ee = effEnd(a), canOut = now >= rel(outFrom, a);
+    $('btnOut').style.display = canOut ? 'block' : 'none';
+    $('attState').textContent = '— دخول ' + a.in + ' — نهاية الدوام ' + hhmm(end) + (a.ot != null ? ' — إضافي لحتى ' + hhmm(a.ot) : '') +
+      (canOut ? '' : ' — زر الخروج بيظهر الساعة ' + hhmm(outFrom));
+    var p = $('shiftPill'); p.style.display = 'inline-block';
+    p.textContent = now < ee ? '⏱ باقي ' + dur(ee - now) : '⏰ خلص الدوام'; p.className = 'pill ' + (now < ee ? 'on' : 'wait');
+  }
+
+  /* ============ المنبّه: بيضل يرن كل 3 دقايق لحتى تضغط زر ============ */
+  function alarmShow(kind, title, text, btns) {
+    alarmKind = kind; $('alTitle').textContent = title; $('alText').textContent = text;
+    var box = $('alBtns'); box.innerHTML = '';
+    btns.forEach(function (b) { var e = document.createElement('button'); e.className = 'btn' + (b.sec ? ' sec' : ''); e.textContent = b.t; e.onclick = b.f; box.appendChild(e); });
+    $('alarm').style.display = 'flex';
+    var snd = kind === 'pre' ? 'pre' : kind === 'drawer' ? 'drawer' : 'alarm';
+    sound(snd); clearInterval(alarmTimer); alarmTimer = setInterval(function () { sound(snd); }, 3 * 60000);
+  }
+  function alarmClose() { alarmKind = ''; clearInterval(alarmTimer); stopSound(); $('alarm').style.display = 'none'; }
+  function tick() {
+    var a = att(), n = prof.name || '', now = nowMin(), ws = mm(prof.workStart), dow = nowD().getDay();
+    if (alarmKind) return;
+    // قبل الدوام بنص ساعة (إذا التطبيق مفتوح)
+    if (!a.in && (prof.workDays || []).indexOf(dow) >= 0 && now >= ws - 30 && now < ws && !dayLs(K.ack + 'pre')) {
+      return alarmShow('pre', 'صباح الخير يا ' + n + ' 🌷', 'بعد نص ساعة بيبلش دوامك. سجّلي الدخول أول ما توصلي المحل.', [
+        { t: 'تمام', f: function () { ls(K.ack + 'pre', { d: today() }); alarmClose(); } }]);
+    }
+    if (!a.in || a.out) return;
+    renderAtt(true);
+    var r = rel(now, a), ot = a.ot != null;
+    if (r >= effEnd(a) && Date.now() >= endSnooze) {
+      return alarmShow('end', ot ? 'خلصت ساعة الإضافي ⏰' : 'خلص دوامك يا ' + n + ' ⏰', 'إذا بدك تضلي، اضغطي دوام إضافي وبنبّهك بعد ساعة. إذا خلصتي، سجّلي خروج.', [
+        { t: 'دوام إضافي (ساعة)', f: function () { var u = nowMin() + 60, a2 = att(); a2.ot = u; saveAtt(a2); alarmClose(); call('api_overtime', [ls(K.pin), hhmm(u)]).catch(function () { }); renderAtt(true); } },
+        { t: 'تسجيل خروج', sec: true, f: function () { alarmClose(); endSnooze = Date.now() + 3 * 60000; clockOut(true); } }]);
+    }
+    var due = Math.floor(r / 180);
+    if (due >= 1 && (a.ack || 0) < due) {
+      return alarmShow('drawer', 'وقت مطابقة الدرج 💰', 'عدّي المصاري بالدرج وقارنيها بالرصيد المتوقع: ' + $('drawerVal').textContent + ' ل.س. إذا في زيادة، سجّلي البيعة اللي نسيتيها هلأ.', [
+        { t: 'عدّيت وطابقت ✓', f: function () { var a2 = att(); a2.ack = due; saveAtt(a2); alarmClose(); } }]);
+    }
+  }
+  /* الشاشة تضل شغّالة وقت الدوام مشان المنبهات توصل */
+  function requestWake() {
+    var a = att(); if (!$('wakeChk').checked || !a.in || a.out || !('wakeLock' in navigator) || wakeLock) return;
+    navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; l.addEventListener('release', function () { wakeLock = null; }); }).catch(function () { });
+  }
+  function releaseWake() { if (wakeLock) { wakeLock.release(); wakeLock = null; } }
+  function toggleWake() { if ($('wakeChk').checked) requestWake(); else releaseWake(); }
+
+  /* ============ الدرج والهدف والمهام والأسبوع ============ */
+  function pcashAdd(id, amt) { if (!amt) return; var p = ls(K.pcash) || {}; p[id] = { amt: amt, sent: 0 }; ls(K.pcash, p); renderDrawer(); }
+  function pcashSent(ids) { var p = ls(K.pcash) || {}, t = Date.now(); ids.forEach(function (id) { if (p[id] && !p[id].sent) p[id].sent = t; }); ls(K.pcash, p); }
+  function renderDrawer() {
+    var d = ls(K.drawer), p = ls(K.pcash) || {}, extra = 0;
+    Object.keys(p).forEach(function (k) { extra += p[k].amt; });
+    $('drawerVal').textContent = d ? fmt(d.expected + extra) : '—';
+    $('drawerTime').textContent = d ? 'آخر تحديث ' + d.at + (extra ? ' + اللي عالجهاز' : '') : '';
+  }
+  function loadDrawer() {
+    call(FN.drawer, [ls(K.pin)]).then(function (d) {
+      var p = ls(K.pcash) || {}, t = Date.now();
+      Object.keys(p).forEach(function (k) { if (p[k].sent && t - p[k].sent > 180000) delete p[k]; });   // صار محسوب بالنظام
+      ls(K.pcash, p); ls(K.drawer, d); renderDrawer();
+    }).catch(function () { });
+  }
+  function dayRec() { return dayLs(K.day) || { d: today(), sum: 0, cel: false }; }
+  function renderGoal() {
+    var r = dayRec(), g = prof.goal || 1000000;
+    $('goalBar').max = g; $('goalBar').value = Math.max(0, Math.min(r.sum, g));
+    $('goalTxt').textContent = fmt(Math.max(0, r.sum)) + ' من ' + fmt(g) + ' ل.س';
+  }
+  function addToGoal(v) { var r = dayRec(); r.sum += v; var hit = !r.cel && r.sum >= (prof.goal || 1000000); if (hit) r.cel = true; ls(K.day, r); renderGoal(); return hit; }
+  function loadWeek() { call('api_myWeek', [ls(K.pin)]).then(function (w) { ls(K.week, w); renderWeek(); }).catch(function () { }); }
+  function renderWeek() { var w = ls(K.week); $('weekTxt').textContent = w ? 'هالأسبوع: ' + dur(w.worked) + ' من ' + dur(w.required) + ' ساعة' : ''; }
+  function loadTasks() { call('api_tasks', [ls(K.pin)]).then(function (l) { ls(K.tasks, l); renderTasks(l); }).catch(function () { }); }
+  function renderTasks(list) {
+    var box = $('taskList'); box.innerHTML = ''; $('taskCard').style.display = list.length ? 'block' : 'none';
+    var left = list.filter(function (x) { return !x.done; });
+    $('taskCount').textContent = left.length ? left.length + ' متبقية' : '';
+    if (!left.length) { box.textContent = 'كل مهام اليوم منجزة 🌟'; return; }
+    left.forEach(function (tk) {
+      var d = document.createElement('div'); d.className = 'task';
+      var sp = document.createElement('span'); sp.textContent = tk.name;
+      var b = document.createElement('button'); b.textContent = 'تم ✓';
+      b.onclick = function () {
+        b.disabled = true;
+        call('api_taskDone', [ls(K.pin), tk.id]).then(function (l2) {
+          $('taskMsg').textContent = '✓ شكراً ' + prof.name + '! تم إنجاز «' + tk.name + '».'; sound('task'); ls(K.tasks, l2); renderTasks(l2);
+        }).catch(function () { b.disabled = false; $('taskMsg').textContent = 'بدها نت — جرّبي لما يرجع.'; });
+      };
+      d.appendChild(sp); d.appendChild(b); box.appendChild(d);
+    });
+  }
+
+  /* ============ البيع ============ */
+  function renderChips() {
+    var f = ls(K.freq) || {}, box = $('chips'); box.innerHTML = '';
+    var top = items.filter(function (it) { return it.code !== '0' && f[it.code]; }).sort(function (a, b) { return f[b.code] - f[a.code]; }).slice(0, 10);
+    $('quickCard').style.display = top.length ? 'block' : 'none';
+    top.forEach(function (it) { var b = document.createElement('button'); b.textContent = it.name; b.onclick = function () { choose(it); }; box.appendChild(b); });
+  }
+  function search() {
+    var q = norm($('q').value), box = $('results');
+    if (q.length < 1) { box.style.display = 'none'; return; }
+    var parts = q.split(' ');
+    var found = items.filter(function (it) { var nn = norm(it.name); return parts.every(function (p) { return nn.indexOf(p) >= 0; }); }).slice(0, 8);
+    box.innerHTML = '';
+    found.forEach(function (it) {
+      var b = document.createElement('button'); b.innerHTML = '<span></span><small></small>';
+      b.firstChild.textContent = it.name; b.lastChild.textContent = it.code === '0' ? 'سعر يدوي' : fmt(it.price) + ' / ' + it.pu;
+      b.onclick = function () { choose(it); }; box.appendChild(b);
+    });
+    box.style.display = found.length ? 'block' : 'none';
+    box._first = found[0] || null;
+  }
+  function unitWord(it) { return it.unit === 'غرام' ? 'بالغرام' : it.unit === 'سم' ? 'بالسنتيمتر' : it.unit === 'سم²' ? 'بالسم²' : 'بالقطعة'; }
+  function choose(it) {
+    chosen = it; $('results').style.display = 'none'; $('q').value = it.name;
+    var sel = $('sel'); sel.style.display = 'block';
+    sel.textContent = it.code === '0' ? 'صنف غير معرّف — اكتبي السعر ووصفاً قصيراً' : it.name + ' — ' + fmt(it.price) + ' ل.س لكل ' + it.pu;
+    $('qtyLbl').textContent = 'الكمية ' + unitWord(it);
+    var qu = $('qtyUnit');
+    if ((it.f || 1) > 1 && it.code !== '0') { qu.innerHTML = '<option value="1">' + it.unit + '</option><option value="' + it.f + '">' + it.pu + '</option>'; qu.style.display = 'block'; }
+    else { qu.innerHTML = ''; qu.style.display = 'none'; }
+    $('qty').value = (it.unit === 'قطعة' || it.code === '0') ? 1 : it.unit === 'سم' ? 100 : '';
+    $('unkBox').style.display = it.code === '0' ? 'block' : 'none';
+    preview();
+    if (it.code === '0') $('uprice').focus(); else if (!$('qty').value) $('qty').focus();
+  }
+  function stepSize() { if (!chosen) return 1; if (qtyMult() > 1) return 1; return chosen.unit === 'غرام' ? 50 : chosen.unit === 'سم' || chosen.unit === 'سم²' ? 10 : 1; }
+  function step(d) { var v = Number($('qty').value) || 0; v = Math.max(0, v + d * stepSize()); $('qty').value = v || ''; preview(); }
+  function qtyMult() { var qu = $('qtyUnit'); return qu.style.display === 'none' ? 1 : Number(qu.value) || 1; }
+  function preview() {
+    var p = $('preview');
+    if (!chosen) { p.style.display = 'none'; return; }
+    var raw = Number($('qty').value), disc = Number($('disc').value) || 0;
+    var price = chosen.code === '0' ? Number($('uprice').value) : chosen.price, f = chosen.f || 1;
+    if (!(raw > 0) || !(price > 0)) { p.style.display = 'none'; return; }
+    var base = raw * qtyMult(), inPU = base / f, gross = Math.round(inPU * price), net = gross - disc;
+    p.textContent = (f > 1 ? base.toLocaleString('en-US') + ' ' + chosen.unit + ' = ' + (Math.round(inPU * 1000) / 1000) + ' ' + chosen.pu + ' — ' : '') +
+      'السعر: ' + fmt(gross) + ' ل.س' + (disc ? ' — بعد الخصم: ' + fmt(net) + ' ل.س' : '');
+    p.style.display = 'block'; p.style.color = net <= 0 ? '#b42318' : '';
+  }
+  /* عالموبايل ما منفتح لوحة الكتابة لحالها، مشان زر التسجيل يضل باين */
+  function focusSearch() { if (!(window.matchMedia && matchMedia('(pointer:coarse)').matches)) $('q').focus(); }
+  function setType(t) { type = t; $('tSale').className = t === 'بيع' ? 'act' : ''; $('tRet').className = t === 'مرتجع' ? 'act ret' : ''; }
+  function addLine() {
+    if (!chosen && $('results')._first && $('q').value) choose($('results')._first);
+    if (!chosen) return show('addMsg', false, 'اختاري الصنف من القائمة');
+    var qty = Number($('qty').value) * qtyMult(), disc = Number($('disc').value) || 0;
+    if (!(qty > 0)) return show('addMsg', false, 'اكتبي الكمية');
+    var price = chosen.price, desc = '';
+    if (chosen.code === '0') {
+      price = Number($('uprice').value); desc = $('udesc').value.trim();
+      if (!(price > 0)) return show('addMsg', false, 'اكتبي السعر');
+      if (!desc) return show('addMsg', false, 'اكتبي وصفاً قصيراً للصنف');
+    }
+    if (!(price > 0)) return show('addMsg', false, 'هذا الصنف بلا سعر — بلّغي الإدارة');
+    if (disc < 0) return show('addMsg', false, 'الخصم لا يمكن أن يكون سالباً');
+    var gross = Math.round(qty / (chosen.f || 1) * price);
+    if (disc > gross) return show('addMsg', false, 'الخصم يتجاوز إجمالي السطر');
+    basket.unshift({ name: chosen.name, code: chosen.code, qty: qty, disc: disc, price: price, desc: desc, type: type, total: gross - disc, unit: chosen.unit, fresh: true });
+    ['q', 'qty', 'disc', 'uprice', 'udesc'].forEach(function (i) { $(i).value = ''; });
+    chosen = null; $('sel').style.display = 'none'; $('unkBox').style.display = 'none'; $('qtyUnit').style.display = 'none'; $('preview').style.display = 'none';
+    setType('بيع'); $('addMsg').className = 'msg'; $('saveMsg').className = 'msg';
+    renderBasket(); sound('add'); focusSearch();
+  }
+  function segAct(id, v, warn) { Array.prototype.forEach.call($(id).children, function (b) { b.className = b.getAttribute('data-v') === v ? 'act' + (warn ? ' warnb' : '') : ''; }); }
+  function setPay(v) {
+    pay = v; segAct('paySeg', v, v !== 'cash'); if ($('payNote')) renderBasket();
+    $('payBox').style.display = v === 'cash' ? 'none' : 'block';
+    $('payAmtLbl').textContent = v === 'debt' ? 'المبلغ يلي ما دفعه' : 'المبلغ من العربون';
+    $('payHint').textContent = v === 'debt' ? 'إذا ما دفع شي، خلّي المبلغ متل المجموع. إذا دفع جزء، اكتبي الباقي عليه بس.' : 'الزبون دافع عربون من قبل. اكتبي قديش انخصم منه، والباقي بيدفعه كاش.';
+    $('payAmt').value = basketSum() > 0 ? basketSum() : '';
+  }
+  function setOp(v) {
+    op = v; segAct('opSeg', v, v === 'exp');
+    var exp = v === 'exp';
+    $('opNameLbl').textContent = exp ? 'شو انصرف؟' : 'اسم الزبون';
+    $('opName').setAttribute('list', exp ? '' : 'custList');
+    $('opHint').textContent = v === 'تسديد' ? 'الزبون دفع من دينه القديم — المبلغ بيدخل الدرج.' : v === 'عربون' ? 'الزبون دفع سلفة على طلبية — المبلغ بيدخل الدرج.' : 'مبلغ طلع من الدرج (توصيل، ضيافة، أغراض للمحل).';
+  }
+  function basketSum() { return basket.reduce(function (t, l) { return t + (l.type === 'مرتجع' ? -1 : 1) * l.total; }, 0); }
+  function queueOp(o) {
+    var q = ls(K.ops) || []; q.push(o); ls(K.ops, q);
+    var log = ls(K.log) || [], label = o.kind === 'exp' ? 'مصروف: ' + o.note : o.type + ': ' + o.name;
+    log.unshift({ t: o.ts, name: label, qty: '', unit: '', type: o.kind === 'exp' || o.type === 'دين جديد' || o.type === 'خصم عربون' ? 'out' : 'in', total: o.amount });
+    ls(K.log, log.slice(0, 30));
+  }
+  function saveOp() {
+    var name = $('opName').value.trim(), amt = Number($('opAmt').value);
+    if (!name) return show('opMsg', false, op === 'exp' ? 'اكتبي شو انصرف' : 'اكتبي اسم الزبون');
+    if (!(amt > 0)) return show('opMsg', false, 'اكتبي المبلغ');
+    var o = op === 'exp' ? { id: uid(), ts: Date.now(), kind: 'exp', amount: amt, note: name } : { id: uid(), ts: Date.now(), kind: 'cust', type: op, name: name, amount: amt, note: '' };
+    queueOp(o); pcashAdd(o.id, op === 'exp' ? -amt : amt);
+    $('opName').value = ''; $('opAmt').value = '';
+    renderLog(); updateStatus(); show('opMsg', true, 'تم الحفظ'); sync();
+  }
+  function renderBasket() {
+    var b = $('basket'), sum = basketSum(); b.innerHTML = '';
+    if (!basket.length) b.innerHTML = '<div class="hint">لسا ما في أصناف.</div>';
+    basket.forEach(function (l, i) {
+      var sign = l.type === 'مرتجع' ? -1 : 1;
+      var d = document.createElement('div'); d.className = 'line' + (l.fresh ? ' new' : ''); l.fresh = false;
+      var t = document.createElement('div'); t.innerHTML = '<div></div><div class="hint"></div>';
+      t.firstChild.textContent = (l.type === 'مرتجع' ? 'مرتجع: ' : '') + l.name; if (l.type === 'مرتجع') t.firstChild.className = 'ret-tag';
+      t.lastChild.textContent = l.qty + ' ' + l.unit + (l.disc ? ' — خصم ' + fmt(l.disc) : '');
+      var v = document.createElement('div'); v.className = 'num'; v.textContent = fmt(sign * l.total);
+      var x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.onclick = function () { basket.splice(i, 1); renderBasket(); };
+      d.appendChild(t); d.appendChild(v); d.appendChild(x); b.appendChild(d);
+    });
+    $('sum').textContent = fmt(sum); $('barSum').textContent = fmt(sum) + ' ل.س';
+    $('barCount').textContent = basket.length ? basket.length + ' صنف' : 'فاضية';
+    if (pay !== 'cash') $('payAmt').value = sum > 0 ? sum : '';
+    $('saveBtn').disabled = !basket.length;
+    $('totTop').textContent = '🧾 ' + fmt(sum);
+    $('saveBtn2').textContent = basket.length ? '✓ تسجيل البيع — ' + basket.length + ' صنف — ' + fmt(sum) : '✓ تسجيل البيع';
+    $('payNote').textContent = pay === 'cash' ? 'الدفع نقدي. للدين أو العربون انزلي للفاتورة تحت.' : 'الدفع: ' + (pay === 'debt' ? 'دين' : 'من العربون') + ' — الاسم والمبلغ تحت بالفاتورة.';
+  }
+  function saveBasket() {
+    if (chosen && Number($('qty').value) > 0) { addLine(); if (chosen) return; }   // صنف مختار لسا ما انضاف: بينضاف وبيتسجّل بنفس الضغطة
+    if (!basket.length) return show('saveMsg', false, 'اختاري صنف أول');
+    var now = Date.now(), payOp = null, sum = basketSum(), cash = sum;
+    if (pay !== 'cash') {
+      var pn = $('payName').value.trim(), pa = Number($('payAmt').value);
+      if (!pn) { $('invCard').scrollIntoView({ behavior: 'smooth' }); return show('saveMsg', false, 'اكتبي اسم الزبون'); }
+      if (!(pa > 0)) return show('saveMsg', false, 'اكتبي المبلغ');
+      if (pa > sum) return show('saveMsg', false, 'المبلغ أكبر من مجموع الفاتورة');
+      payOp = { id: uid(), ts: now + basket.length, kind: 'cust', type: pay === 'debt' ? 'دين جديد' : 'خصم عربون', name: pn, amount: pa, note: '' };
+      cash = sum - pa;
+    }
+    var q = ls(K.queue) || [], log = ls(K.log) || [], f = ls(K.freq) || {}, firstId = '';
+    basket.slice().reverse().forEach(function (l, i) {
+      var id = uid(); if (!firstId) firstId = id;
+      q.push({ id: id, ts: now + i, name: l.name, qty: l.qty, disc: l.disc, type: l.type, price: l.price, desc: l.desc });
+      log.unshift({ t: now, name: l.name, qty: l.qty, unit: l.unit, type: l.type, total: l.total });
+      if (l.code !== '0' && l.type === 'بيع') f[l.code] = (f[l.code] || 0) + 1;
+    });
+    ls(K.queue, q); ls(K.log, log.slice(0, 30)); ls(K.freq, f);
+    if (payOp) queueOp(payOp);
+    pcashAdd(firstId, cash);
+    var hit = addToGoal(sum);
+    basket = []; $('payName').value = ''; setPay('cash');
+    renderBasket(); renderLog(); renderChips(); updateStatus();
+    show('saveMsg', true, (navigator.onLine ? 'تم الحفظ — جارٍ الإرسال' : 'تم الحفظ على الجهاز — بينبعت لما يرجع النت') + (hit ? ' 🎉 يعطيكِ العافية يا ' + prof.name + '، وصلتي لهدف اليوم!' : ''));
+    if (hit) sound('goal'); else sound('sale');
+    sync(); window.scrollTo({ top: 0, behavior: 'smooth' }); focusSearch();
+  }
+  function renderLog() {
+    var log = ls(K.log) || [], el = $('log');
+    if (!log.length) { el.textContent = '—'; return; }
+    el.innerHTML = '';
+    log.slice(0, 10).forEach(function (l) {
+      var d = document.createElement('div'); d.className = 'line';
+      var isOp = l.type === 'in' || l.type === 'out';
+      var a = document.createElement('span'); a.textContent = new Date(l.t).toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' }) + ' — ' +
+        (isOp ? l.name : (l.type === 'مرتجع' ? 'مرتجع: ' : '') + l.name + ' (' + l.qty + ' ' + l.unit + ')');
+      var b = document.createElement('span'); b.className = 'num'; b.textContent = (l.type === 'out' ? '-' : '') + fmt(l.total);
+      d.appendChild(a); d.appendChild(b); el.appendChild(d);
+    });
+  }
+
+  /* ============ الإرسال ============ */
+  function updateStatus() {
+    var net = $('net'), p = $('pending'), n = pendingCount();
+    net.textContent = navigator.onLine ? 'متصل' : 'بدون نت'; net.className = 'pill ' + (navigator.onLine ? 'on' : 'off');
+    p.textContent = n ? 'محفوظ عالجهاز: ' + n : 'كل شيء مُرسل'; p.className = 'pill ' + (n ? 'wait' : 'on');
+    $('gatePend').textContent = n ? '📶 في ' + n + ' عملية محفوظة عالجهاز، بتنبعت لحالها أول ما يجي نت. لا تمسحي التطبيق.' : '';
+  }
+  function sendQueue(key, fn, done) {
+    var q = ls(key) || []; if (!q.length) return done();
+    call(fn, [ls(K.pin), q.slice(0, 40)]).then(function (res) {
+      var ok = {}; (res.accepted || []).forEach(function (id) { ok[id] = 1; });
+      pcashSent(res.accepted || []);
+      ls(key, (ls(key) || []).filter(function (l) { return !ok[l.id]; })); updateStatus();
+      if ((ls(key) || []).length) setTimeout(function () { sendQueue(key, fn, done); }, 400); else done();
+    }).catch(function () { done(); });
+  }
+  function sync() {
+    if (syncing || !navigator.onLine) return updateStatus();
+    syncing = true; syncAtt();
+    sendQueue(K.queue, FN.sales, function () {
+      sendQueue(K.ops, FN.ops, function () { syncing = false; updateStatus(); });
+    });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    if (e.target.id === 'q') { if ($('results')._first) choose($('results')._first); }
+    else if (['qty', 'disc', 'uprice', 'udesc'].indexOf(e.target.id) >= 0) addLine();
+    else if (e.target.id === 'opName' || e.target.id === 'opAmt') saveOp();
+    else if (e.target.id === 'pin') login();
+  });
+  document.addEventListener('focusin', function (e) { if (/INPUT|SELECT/.test(e.target.tagName)) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', function () { setTimeout(function () { if (!/INPUT|SELECT/.test((document.activeElement || {}).tagName)) document.body.classList.remove('typing'); }, 100); });
+  document.addEventListener('pointerdown', function unlock() { Object.keys(SND).forEach(audioOf); document.removeEventListener('pointerdown', unlock); });
+  boot();
+</script>
+</body>
+</html>

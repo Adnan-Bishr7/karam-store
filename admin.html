@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173841">
+<title>كرم ستور — الإدارة</title>
+<link rel="manifest" href="manifest-admin.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root { --bg:#eef4f6; --card:#fbfeff; --ink:#173841; --mute:#4f6a73; --line:#cfe0e6; --acc:#15566d; --ok:#137333; --bad:#c5221f; --warn:#b26a00; --pink:#882b64; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Tahoma, Arial, sans-serif; background:var(--bg); color:var(--ink); font-size:16px; }
+  button { font:inherit; cursor:pointer; }
+  .bar { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 14px; background:#173841; color:#fff; position:sticky; top:0; z-index:5; }
+  .brand { display:flex; align-items:center; gap:8px; font-weight:bold; }
+  .mark { width:34px; height:34px; border-radius:10px; background:#fcf9f0 url(icons/mark.png) center/cover; }
+  .pill { font-size:12px; padding:3px 9px; border-radius:999px; background:#ffffff22; color:#fff; border:0; }
+  .wrap { max-width:1000px; margin:0 auto; padding:12px 14px 60px; }
+  .cols { display:grid; gap:12px; } @media (min-width:820px) { .cols { grid-template-columns:1fr 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
+  h2 { font-size:17px; margin:0 0 10px; display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  h2 small { font-size:12px; color:var(--mute); font-weight:normal; }
+  .big { font-size:26px; font-weight:bold; } .mute, .hint { color:var(--mute); font-size:13px; }
+  .num { direction:ltr; unicode-bidi:isolate; }
+  input, select { padding:11px; font-size:16px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); width:100%; }
+  .row { display:flex; gap:8px; align-items:center; } .row > * { min-width:0; }
+  .btn { padding:11px 16px; border:0; border-radius:10px; background:var(--acc); color:#fff; font-weight:bold; white-space:nowrap; }
+  .btn.sec { background:#e3eef2; color:var(--ink); font-weight:normal; } .btn.bad { background:#fce8e6; color:var(--bad); }
+  .btn.ok { background:#e6f4ea; color:var(--ok); }
+  .status { display:flex; align-items:center; gap:12px; }
+  .dot { width:14px; height:14px; border-radius:50%; background:#c5cdd1; flex:none; } .dot.on { background:#1e9e5a; box-shadow:0 0 0 5px #1e9e5a33; } .dot.out { background:var(--pink); }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+  .stat { background:#e9f3f6; border-radius:12px; padding:10px; } .stat b { display:block; font-size:19px; }
+  .task { display:flex; gap:8px; align-items:center; padding:9px 0; border-bottom:1px solid var(--line); }
+  .task:last-child { border-bottom:0; } .task span { flex:1; } .task.done span { color:var(--mute); text-decoration:line-through; }
+  .task .x { border:0; background:none; color:var(--bad); font-size:20px; }
+  .tag { font-size:11px; padding:2px 7px; border-radius:999px; background:#e3eef2; color:var(--mute); }
+  /* شريط الأسبوع */
+  .week { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-top:6px; }
+  .day { border-radius:12px; padding:8px 4px; text-align:center; background:#e9f3f6; font-size:12px; }
+  .day b { display:block; font-size:16px; margin:3px 0; } .day.today { background:#173841; color:#fff; } .day.today .mute { color:#cfe0e6; }
+  .day.short b { color:var(--bad); } .day.today.short b { color:#ffb4ab; } .day.future { opacity:.55; }
+  progress { width:100%; height:14px; accent-color:var(--acc); margin-top:10px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; margin-top:8px; } th, td { padding:7px 4px; border-bottom:1px solid var(--line); text-align:right; }
+  th { color:var(--mute); font-weight:normal; font-size:12px; } td.n { direction:ltr; text-align:left; } .neg { color:var(--bad); } .pos { color:var(--ok); }
+  .ot { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .ot:last-child { border-bottom:0; }
+  .msg { margin-top:8px; padding:9px; border-radius:10px; display:none; font-size:14px; }
+  .msg.ok { display:block; background:#e6f4ea; color:var(--ok); } .msg.err { display:block; background:#fce8e6; color:var(--bad); }
+  .link { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .link:last-child { border-bottom:0; } .link a { color:var(--acc); }
+  #pinView { max-width:360px; margin:60px auto; text-align:center; }
+  #pinView .logo { width:110px; height:110px; margin:0 auto 10px; border-radius:24px; background:#fcf9f0 url(icons/logo.jpg) center/cover; }
+  svg text { font-family:Tahoma, Arial; }
+  .full { grid-column:1/-1; }
+</style>
+</head>
+<body>
+<div id="pinView" class="card" style="display:none">
+  <div class="logo"></div>
+  <p class="mute">صفحة الإدارة — رمز لوحة التحكم</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+  <button class="btn" style="width:100%;margin-top:10px" onclick="login()">دخول</button>
+  <div id="pinMsg" class="msg"></div>
+</div>
+
+<div id="app" style="display:none">
+  <div class="bar">
+    <span class="brand"><span class="mark"></span>إدارة كرم ستور</span>
+    <span><a class="pill" href="index.html?m=owner" style="text-decoration:none;background:#bfe3ee;color:#173841;font-weight:bold">🧾 بيع</a> <span class="pill" id="upd">…</span> <button class="pill" onclick="load()">تحديث</button></span>
+  </div>
+  <div class="wrap">
+    <div id="topMsg" class="msg"></div>
+    <div class="cols">
+      <!-- الموظفة اليوم -->
+      <div class="card">
+        <h2><span id="todayTitle">اليوم</span><small id="todayDate"></small></h2>
+        <div class="status"><span class="dot" id="dot"></span><div><div class="big" id="stTitle">—</div><div class="mute" id="stSub"></div></div></div>
+        <div class="stats">
+          <div class="stat"><span class="mute">رصيد الدرج المتوقع</span><b class="num" id="drawer">—</b></div>
+          <div class="stat"><span class="mute">نهاية الدوام</span><b id="endAt">—</b></div>
+        </div>
+      </div>
+
+      <!-- المهام -->
+      <div class="card">
+        <h2>مهام <span class="nm"></span> <small id="taskCnt"></small></h2>
+        <div class="row">
+          <input id="taskName" placeholder="مثلاً: رتّبي رف الصوف" onkeydown="if(event.key==='Enter')addTask()">
+          <select id="taskRep" style="width:120px"><option>مرة وحدة</option><option>كل يوم</option></select>
+          <button class="btn" onclick="addTask()">إضافة</button>
+        </div>
+        <div id="tasks" style="margin-top:8px"></div>
+      </div>
+
+      <!-- الأسبوع -->
+      <div class="card full">
+        <h2>أسبوع <span class="nm"></span> <small id="weekRange"></small></h2>
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+          <div><span class="big num" id="wkDone">0:00</span> <span class="mute">من <span id="wkReq">48</span> ساعة</span></div>
+          <div class="mute" id="wkLeft"></div>
+        </div>
+        <progress id="wkBar" max="2880" value="0"></progress>
+        <div class="week" id="week"></div>
+        <div class="stats">
+          <div class="stat"><span class="mute">الراتب الأساسي</span><b class="num" id="wkSalary">—</b></div>
+          <div class="stat"><span class="mute">الراتب المتوقع إذا كمّلت الأسبوع</span><b class="num" id="wkPay">—</b></div>
+        </div>
+        <p class="hint">المحسوب = ساعات الدوام + الإضافي اللي وافقت عليه بس. الأسبوع بينثبّت لحالو يوم الجمعة الصبح ويوصلك ملخّصه.</p>
+        <div id="closeBox"></div>
+      </div>
+
+      <!-- الإضافي -->
+      <div class="card">
+        <h2>الإضافي بانتظار موافقتك <small id="otCnt"></small></h2>
+        <div id="ots"></div>
+      </div>
+
+      <!-- تيليغرام -->
+      <div class="card">
+        <h2>تنبيهات تيليغرام <small id="tgState"></small></h2>
+        <div id="tgBox"></div>
+        <div id="tgMsg" class="msg"></div>
+      </div>
+
+      <!-- الأسابيع -->
+      <div class="card full">
+        <h2>الأسابيع المثبّتة <small>الساعات مقابل المطلوب</small></h2>
+        <div id="chart"></div>
+        <div style="overflow-x:auto"><table id="weeks"></table></div>
+      </div>
+
+      <!-- الإعدادات -->
+      <div class="card">
+        <h2>الإعدادات</h2>
+        <label class="hint">اسم الموظفة</label><input id="sName">
+        <label class="hint">هدف المبيعات اليومي (ل.س)</label><input id="sGoal" type="number" inputmode="numeric">
+        <label class="hint">الراتب الأسبوعي ($)</label><input id="sSalary" type="number" inputmode="decimal" step="any">
+        <button class="btn" style="margin-top:10px;width:100%" onclick="saveSettings()">حفظ</button>
+        <button class="btn sec" style="margin-top:8px;width:100%" onclick="saveLocation()">أنا هلأ جوّا المحل — احفظ موقعه</button>
+        <div id="setMsg" class="msg"></div>
+      </div>
+
+      <!-- الروابط -->
+      <div class="card">
+        <h2>الروابط</h2>
+        <div id="links"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+  var PIN = 'karam_admin_pin', D = null;
+  function $(id) { return document.getElementById(id); }
+  function show(id, ok, t) { var m = $(id); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t; }
+  function dur(m) { m = Math.round(m || 0); var s = m < 0 ? '-' : ''; m = Math.abs(m); return s + Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2); }
+  function usd(x) { return (Math.round(x * 100) / 100).toFixed(2) + ' $'; }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+  function err(e) { if (e && /الرمز/.test(e.message)) { ls(PIN, null); location.reload(); } else show('topMsg', false, e && e.message ? e.message : 'تعذّر الاتصال'); }
+
+  function login() {
+    var p = $('pin').value.trim();
+    call('api_login', [p, 'dash']).then(function () { ls(PIN, p); start(); }).catch(function (e) { show('pinMsg', false, e.message || 'تعذّر الدخول'); });
+  }
+  function start() { $('pinView').style.display = 'none'; $('app').style.display = 'block'; var c = ls('karam_admin_cache'); if (c) render(c); load(); setInterval(load, 120000); }
+  function load() {
+    $('upd').textContent = 'جارٍ التحديث…';
+    call('adm_overview', [ls(PIN)]).then(function (d) { ls('karam_admin_cache', d); render(d); $('topMsg').className = 'msg'; }).catch(function (e) { $('upd').textContent = 'بدون نت — آخر نسخة'; err(e); });
+  }
+  function act(fn, args, msgBox) {
+    return call(fn, [ls(PIN)].concat(args)).then(function (d) { if (d && d.week) { ls('karam_admin_cache', d); render(d); } return d; })
+      .catch(function (e) { if (msgBox) show(msgBox, false, e.message); else err(e); throw e; });
+  }
+
+  function render(d) {
+    D = d; var n = d.staff.name;
+    Array.prototype.forEach.call(document.querySelectorAll('.nm'), function (e) { e.textContent = n; });
+    $('upd').textContent = 'آخر تحديث ' + d.now;
+    $('todayTitle').textContent = n + ' اليوم'; $('todayDate').textContent = d.today;
+    var a = d.att, dot = $('dot');
+    if (!a.in) { dot.className = 'dot'; $('stTitle').textContent = 'لسا ما داومت'; $('stSub').textContent = 'بداية الدوام ' + d.staff.workStart; }
+    else if (!a.out) { dot.className = 'dot on'; $('stTitle').textContent = 'بالدوام من ' + a.in; $('stSub').textContent = (a.otUntil ? 'إضافي لحتى ' + a.otUntil + ' — ' : '') + (a.note || ''); }
+    else { dot.className = 'dot out'; $('stTitle').textContent = 'طلعت ' + a.out; $('stSub').textContent = 'دخول ' + a.in + (a.note ? ' — ' + a.note : ''); }
+    $('drawer').textContent = fmt(d.drawer.expected) + ' ل.س'; $('endAt').textContent = a.end || '—';
+
+    // المهام
+    var t = $('tasks'); t.innerHTML = '';
+    var left = d.tasks.filter(function (x) { return !x.done; }).length;
+    $('taskCnt').textContent = d.tasks.length ? left + ' متبقية من ' + d.tasks.length : '';
+    if (!d.tasks.length) t.innerHTML = '<p class="hint">ما في مهام اليوم.</p>';
+    d.tasks.forEach(function (x) {
+      var r = document.createElement('div'); r.className = 'task' + (x.done ? ' done' : '');
+      r.innerHTML = '<span></span><span class="tag"></span><button class="x" title="حذف">×</button>';
+      r.children[0].textContent = (x.done ? '✓ ' : '') + x.name; r.children[1].textContent = x.done ? 'خلصت ' + x.doneAt : x.repeat;
+      r.children[2].onclick = function () { if (confirmTwice(r.children[2])) act('adm_delTask', [x.id]).then(function (l) { D.tasks = l; render(D); }); };
+      t.appendChild(r);
+    });
+
+    // الأسبوع
+    var w = d.week; $('weekRange').textContent = w.sat + ' ← ' + w.thu;
+    $('wkDone').textContent = dur(w.counted); $('wkReq').textContent = dur(w.required);
+    $('wkBar').max = w.required; $('wkBar').value = Math.min(w.counted, w.required);
+    var futureMin = w.days.filter(function (x) { return x.future; }).length * d.staff.shiftHours * 60;
+    var left2 = w.required - w.counted;
+    $('wkLeft').textContent = left2 > 0 ? 'باقي ' + dur(left2) + ' ساعة لحتى الخميس — القبض الخميس' : 'كمّلت ساعات الأسبوع ✓';
+    var wk = $('week'); wk.innerHTML = '';
+    w.days.forEach(function (x) {
+      var got = x.base + x.approved, short = !x.future && !x.today && got < d.staff.shiftHours * 60 - 5;
+      var c = document.createElement('div'); c.className = 'day' + (x.today ? ' today' : '') + (x.future ? ' future' : '') + (short ? ' short' : '');
+      c.innerHTML = '<div></div><b class="num"></b><div class="mute"></div>';
+      c.children[0].textContent = x.name; c.children[1].textContent = x.future ? '—' : dur(got);
+      c.children[2].textContent = x.future ? 'جاي' : x.in ? x.in + '→' + (x.out || '…') : x.today ? 'لسا ما داومت' : x.state;
+      c.title = x.note || ''; wk.appendChild(c);
+    });
+    $('wkSalary').textContent = usd(w.salary);
+    var sh = d.staff.shiftHours * 60, rest = futureMin;
+    w.days.forEach(function (x) { if (x.today && !x.out) rest += Math.max(0, sh - x.base); });
+    var proj = Math.max(0, w.salary + ((w.counted + rest - w.required) / 60) * w.rate);
+    $('wkPay').textContent = usd(proj) + (w.pendingOt ? ' (+' + dur(w.pendingOt) + ' إضافي بانتظارك)' : '');
+    var cb = $('closeBox'); cb.innerHTML = '';
+    if (d.lastWeekOpen) {
+      var b = document.createElement('button'); b.className = 'btn'; b.style.width = '100%';
+      b.textContent = 'تثبيت الأسبوع الماضي (' + d.lastWeekOpen + ') وحساب الراتب';
+      b.onclick = function () { if (confirmTwice(b)) act('adm_closeWeek', [d.lastWeekOpen]); };
+      cb.appendChild(b);
+    }
+
+    // الإضافي
+    var o = $('ots'); o.innerHTML = ''; $('otCnt').textContent = d.pendingOt.length ? d.pendingOt.length : '';
+    if (!d.pendingOt.length) o.innerHTML = '<p class="hint">ما في شي معلّق.</p>';
+    d.pendingOt.forEach(function (x) {
+      var r = document.createElement('div'); r.className = 'ot';
+      r.innerHTML = '<div><b></b><div class="hint"></div></div><div class="row"><button class="btn ok">موافق</button><button class="btn bad">رفض</button></div>';
+      r.querySelector('b').textContent = x.day + ' — ' + dur(x.minutes) + ' ساعة';
+      r.querySelector('.hint').textContent = 'دخول ' + x.in + ' — خروج ' + x.out + (x.until ? ' — طلبت لحتى ' + x.until : '');
+      r.querySelector('.ok').onclick = function () { act('adm_otDecide', [x.day, true]); };
+      r.querySelector('.bad').onclick = function () { act('adm_otDecide', [x.day, false]); };
+      o.appendChild(r);
+    });
+
+    // تيليغرام
+    renderTg(d.tg, n);
+
+    // الأسابيع + الرسم
+    renderWeeks(d.weeks, d.staff.shiftHours * 6);
+
+    // الإعدادات
+    if (document.activeElement.tagName !== 'INPUT') { $('sName').value = n; $('sGoal').value = d.staff.goal; $('sSalary').value = d.staff.salary; }
+
+    // الروابط
+    var base = location.href.replace(/[^/]*$/, '');
+    var L = [['تطبيق البيع (لـ' + n + ')', base + 'index.html'], ['شاشة البيع (إلك)', base + 'index.html?m=owner'], ['صفحة الإدارة (إلك)', base + 'admin.html'], ['جدول الحسابات', d.links.sheet], ['لوحة التحكم القديمة', d.links.oldDash]];
+    $('links').innerHTML = L.map(function (x) { return '<div class="link"><span>' + esc(x[0]) + '</span><a target="_blank" href="' + esc(x[1]) + '">فتح</a></div>'; }).join('');
+  }
+  function confirmTwice(b) {
+    if (b._armed && Date.now() - b._armed < 4000) { b._armed = 0; return true; }
+    b._armed = Date.now(); var old = b.textContent; b.textContent = 'اضغط كمان مرة للتأكيد'; setTimeout(function () { if (b._armed) { b._armed = 0; b.textContent = old; } }, 4000);
+    return false;
+  }
+  function renderTg(tg, n) {
+    var box = $('tgBox');
+    $('tgState').textContent = tg.token ? (tg.staff && tg.boss ? 'شغّال ✓' : 'نص مربوط') : 'مو مفعّل';
+    if (!tg.token) {
+      box.innerHTML = '<p class="hint">١) افتح تيليغرام وابحث عن BotFather ← اكتب /newbot ← سمّيه «كرم ستور» ← اختار اسم ينتهي بـ bot.<br>٢) انسخ التوكن اللي بيعطيك ياه والصقه هون.</p>' +
+        '<div class="row"><input id="tok" placeholder="123456:ABC…" dir="ltr"><button class="btn" onclick="saveToken()">حفظ</button></div>';
+      return;
+    }
+    box.innerHTML = '<div class="link"><span>' + (tg.boss ? '✓ إنت مربوط' : 'اربط حالك (إنت)') + '</span>' + (tg.boss ? '' : '<a target="_blank" href="' + esc(tg.bossLink) + '">افتح بتيليغرام</a>') + '</div>' +
+      '<div class="link"><span>' + (tg.staff ? '✓ ' + esc(n) + ' مربوطة' : 'ابعت هالرابط لـ' + esc(n) + ' وخلّيها تضغط Start') + '</span>' + (tg.staff ? '' : '<button class="btn sec" onclick="copyLink()">نسخ الرابط</button>') + '</div>' +
+      '<button class="btn sec" style="margin-top:8px;width:100%" onclick="tgTest()">ابعت رسالة تجربة</button>';
+  }
+  function saveToken() { act('adm_setToken', [$('tok').value.trim()], 'tgMsg').then(function () { show('tgMsg', true, 'تم — هلأ اربط حالك وابعت الرابط لرغد'); }); }
+  function copyLink() { var l = D.tg.staffLink; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(function () { show('tgMsg', true, 'انسخ الرابط — ابعته لـ' + D.staff.name + ' عالواتساب'); }).catch(function () { prompt('انسخ الرابط:', l); }); }
+  function tgTest() { call('adm_tgTest', [ls(PIN)]).then(function (r) { show('tgMsg', r.staff || r.boss, 'المدير: ' + (r.boss ? 'وصلت ✓' : 'ما وصلت') + ' — ' + D.staff.name + ': ' + (r.staff ? 'وصلت ✓' : 'ما وصلت')); }).catch(function (e) { show('tgMsg', false, e.message); }); }
+  function addTask() {
+    var nm = $('taskName').value.trim(); if (!nm) return;
+    act('adm_addTask', [nm, $('taskRep').value]).then(function (l) { $('taskName').value = ''; D.tasks = l; render(D); });
+  }
+  function saveSettings() { act('adm_saveSettings', [{ name: $('sName').value.trim(), goal: Number($('sGoal').value), salary: Number($('sSalary').value) }], 'setMsg').then(function () { show('setMsg', true, 'انحفظ ✓'); }); }
+  function saveLocation() {
+    if (!navigator.geolocation) return show('setMsg', false, 'الجهاز ما بيدعم الموقع');
+    show('setMsg', true, 'جارٍ تحديد الموقع…');
+    navigator.geolocation.getCurrentPosition(function (p) {
+      call('adm_setShopLocation', [ls(PIN), p.coords.latitude, p.coords.longitude]).then(function () { show('setMsg', true, 'انحفظ موقع المحل ✓ (الدقة ' + Math.round(p.coords.accuracy) + ' متر)'); }).catch(function (e) { show('setMsg', false, e.message); });
+    }, function () { show('setMsg', false, 'اسمح للمتصفح يستعمل الموقع'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  }
+  function renderWeeks(ws, reqH) {
+    var c = $('chart'), t = $('weeks');
+    if (!ws.length) { c.innerHTML = '<p class="hint">أول أسبوع بينثبّت يوم الجمعة، وبعدها بيبلش يبين الرسم.</p>'; t.innerHTML = ''; return; }
+    var W = 640, H = 200, P = 30, n = ws.length, bw = Math.min(46, (W - 2 * P) / n - 8), max = Math.max(reqH + 6, Math.max.apply(null, ws.map(function (x) { return x.hours; })) + 4);
+    var y = function (v) { return H - P - (v / max) * (H - 2 * P); };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto">';
+    s += '<line x1="' + P + '" x2="' + (W - P) + '" y1="' + y(reqH) + '" y2="' + y(reqH) + '" stroke="#882b64" stroke-dasharray="5 4"/>';
+    s += '<text x="' + (W - P) + '" y="' + (y(reqH) - 5) + '" font-size="11" fill="#882b64" text-anchor="end">المطلوب ' + reqH + '</text>';
+    ws.forEach(function (x, i) {
+      var cx = P + (i + 0.5) * ((W - 2 * P) / n), base = Math.min(x.hours, x.hours - x.ot);
+      s += '<rect x="' + (cx - bw / 2) + '" y="' + y(base) + '" width="' + bw + '" height="' + (y(0) - y(base)) + '" rx="4" fill="' + (x.diff < 0 ? '#e8a09a' : '#15566d') + '"/>';
+      if (x.ot > 0) s += '<rect x="' + (cx - bw / 2) + '" y="' + y(x.hours) + '" width="' + bw + '" height="' + (y(base) - y(x.hours)) + '" rx="4" fill="#d9a441"/>';
+      s += '<text x="' + cx + '" y="' + (y(x.hours) - 4) + '" font-size="11" text-anchor="middle" fill="#173841">' + x.hours.toFixed(1) + '</text>';
+      s += '<text x="' + cx + '" y="' + (H - 10) + '" font-size="10" text-anchor="middle" fill="#4f6a73">' + x.sat.slice(5) + '</text>';
+    });
+    s += '</svg><p class="hint">أزرق = كمّلت · أحمر = ناقص · أصفر = إضافي معتمد</p>';
+    c.innerHTML = s;
+    t.innerHTML = '<tr><th>الأسبوع</th><th>الساعات</th><th>الفرق</th><th>إضافي</th><th>تأخير</th><th>الصافي</th></tr>' +
+      ws.slice().reverse().map(function (x) {
+        return '<tr><td>' + esc(x.sat) + '</td><td class="n">' + x.hours.toFixed(1) + '</td><td class="n ' + (x.diff < 0 ? 'neg' : x.diff > 0 ? 'pos' : '') + '">' + (x.diff > 0 ? '+' : '') + x.diff.toFixed(1) +
+          '</td><td class="n">' + x.ot.toFixed(1) + '</td><td class="n">' + x.late + '</td><td class="n"><b>' + usd(x.pay) + '</b></td></tr>';
+      }).join('');
+  }
+  if (ls(PIN)) start(); else $('pinView').style.display = 'block';
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'pin') login(); });
+</script>
+</body>
+</html>
