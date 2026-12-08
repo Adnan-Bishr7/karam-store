@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173841">
+<title>كرم ستور — الحسابات</title>
+<link rel="manifest" href="manifest-dash.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root { --bg:#eef4f6; --card:#fbfeff; --ink:#173841; --mute:#5b747c; --line:#d5e4e9; --acc:#15566d; --ok:#137333; --bad:#c5221f; --warn:#b26a00; --gold:#c99a2e; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:Tahoma, Arial, sans-serif; background:var(--bg); color:var(--ink); font-size:15px; }
+  button { font:inherit; cursor:pointer; }
+  .num { direction:ltr; unicode-bidi:isolate; font-variant-numeric:tabular-nums; }
+  /* الشريط الفوقاني */
+  .bar { display:flex; align-items:center; gap:10px; padding:10px 14px; padding-top:calc(10px + env(safe-area-inset-top)); background:#173841; color:#fff; position:sticky; top:0; z-index:5; box-shadow:0 2px 10px #17384133; }
+  .home { width:40px; height:40px; flex:none; border-radius:50%; background:#ffffff1c; color:#fff; text-decoration:none; font-size:20px; display:none; align-items:center; justify-content:center; }
+  .mark { width:42px; height:42px; flex:none; border-radius:12px; background:#fcf9f0 url(icons/mark.png) center/cover; box-shadow:0 0 0 2px #ffffff22; }
+  .bname { display:flex; flex-direction:column; line-height:1.25; min-width:0; flex:1; } .bname b { font-size:17px; }
+  .bname small { font-size:12px; color:#a9c9d3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wrap { max-width:1060px; margin:0 auto; padding:12px 14px 50px; }
+  h2 { font-size:15px; margin:22px 4px 10px; display:flex; align-items:center; gap:8px; color:var(--ink); }
+  h2 small { color:var(--mute); font-weight:normal; font-size:12px; }
+  /* روابط المحل */
+  .social { display:flex; gap:10px; overflow-x:auto; padding:4px 2px 6px; scrollbar-width:none; }
+  .soc { flex:none; display:flex; flex-direction:column; align-items:center; gap:5px; width:74px; background:none; border:0; color:var(--ink); font-size:12px; padding:0; }
+  .soc span { width:56px; height:56px; border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:26px; color:#fff; box-shadow:0 4px 10px #17384122; }
+  /* الرقم الرئيسي */
+  .hero { background:linear-gradient(135deg,#173841,#1f5566); color:#fff; border-radius:20px; padding:18px; }
+  .hero .k { color:#bfe3ee; font-size:13px; } .hero .v { font-size:34px; font-weight:bold; margin:4px 0 12px; }
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .split div { background:#ffffff14; border-radius:14px; padding:10px 12px; } .split small { color:#bfe3ee; font-size:12px; display:block; } .split b { font-size:19px; }
+  /* البطاقات */
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px; display:flex; gap:10px; align-items:flex-start; min-width:0; }
+  .tile .ic { width:36px; height:36px; flex:none; border-radius:11px; background:#e3eef2; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .tile .t { min-width:0; } .tile .k { font-size:12px; color:var(--mute); } .tile .v { font-size:18px; font-weight:bold; margin-top:3px; white-space:nowrap; }
+  .tile .s { font-size:11px; color:var(--mute); margin-top:2px; }
+  .neg { color:var(--bad); } .pos { color:var(--ok); } .warn { color:var(--warn); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:13px; white-space:nowrap; }
+  th, td { padding:9px 10px; border-bottom:1px solid var(--line); text-align:right; } tr:last-child td { border-bottom:0; }
+  th { color:var(--mute); font-weight:normal; background:#f2f8fa; font-size:12px; }
+  td.n { direction:ltr; text-align:right; font-variant-numeric:tabular-nums; }
+  tr.tot td { font-weight:bold; background:#f2f8fa; }
+  .two { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+  @media (min-width:820px) { .two { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .hero .v { font-size:40px; } }
+  .empty { color:var(--mute); padding:14px; text-align:center; font-size:13px; }
+  .loading { color:var(--mute); padding:50px 10px; text-align:center; }
+  /* الدخول */
+  #pinView { max-width:360px; margin:60px auto; text-align:center; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; }
+  #pinView .logo { width:110px; height:110px; margin:0 auto 10px; border-radius:24px; background:#fcf9f0 url(icons/logo.jpg) center/cover; }
+  #pinView input { width:100%; padding:12px; font-size:18px; border:1px solid var(--line); border-radius:12px; text-align:center; }
+  .btn { width:100%; padding:13px; margin-top:10px; border:0; border-radius:12px; background:var(--acc); color:#fff; font-weight:bold; font-size:16px; }
+  .btn.sec { background:#e3eef2; color:var(--ink); font-weight:normal; }
+  .msg { color:var(--bad); margin-top:8px; font-size:14px; }
+  /* نافذة المشاركة */
+  #sheet { position:fixed; inset:0; background:#17384166; z-index:20; display:none; align-items:flex-end; justify-content:center; }
+  #sheet .box { background:#fff; width:100%; max-width:480px; border-radius:22px 22px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); animation:up .25s ease; }
+  @keyframes up { from { transform:translateY(40px); opacity:0 } to { transform:none; opacity:1 } }
+  #sheet h3 { margin:0 0 2px; } #sheet .u { direction:ltr; text-align:right; color:var(--mute); font-size:12px; word-break:break-all; margin-bottom:6px; }
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#173841; color:#fff; padding:10px 18px; border-radius:999px; font-size:14px; z-index:30; display:none; }
+</style>
+</head>
+<body>
+<div id="pinView" style="display:none">
+  <div class="logo"></div>
+  <p style="color:var(--mute);margin:0 0 10px">كرم ستور — لوحة الحسابات</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="الرمز">
+  <button class="btn" onclick="login()">دخول</button>
+  <div id="pinMsg" class="msg"></div>
+</div>
+
+<div id="app" style="display:none">
+  <div class="bar">
+    <a id="home" class="home" href="admin.html" aria-label="الإدارة">🏠</a>
+    <span class="mark"></span>
+    <span class="bname"><b>كرم ستور — الحسابات</b><small id="asof">…</small></span>
+  </div>
+  <div class="wrap" id="body"><div class="loading">جارٍ التحميل…</div></div>
+</div>
+
+<div id="sheet" onclick="if(event.target===this)closeSheet()"><div class="box">
+  <h3 id="shTitle"></h3><div class="u" id="shUrl"></div>
+  <button class="btn" id="shShare" onclick="doShare()">📤 مشاركة</button>
+  <button class="btn" style="background:#25d366" onclick="doWa()">💬 ابعت عالواتساب</button>
+  <button class="btn sec" onclick="doCopy()">📋 نسخ الرابط</button>
+  <button class="btn sec" onclick="doOpen()">↗ فتح</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+  /* لوحة الحسابات: للعرض بس — ما فيها ولا زر بيغيّر شي بالنظام. بتتحدّث لحالها كل ما تنفتح وكل 5 دقايق. */
+  var PK = 'karam_dash_pin', CK = 'karam_dash_cache', cur = null;
+  var SOC = { fb: ['📘', '#1877f2'], ig: ['📸', 'linear-gradient(45deg,#f9a825,#e1306c,#7b2ff7)'], wa: ['💬', '#25d366'], web: ['🌐', '#15566d'], map: ['📍', '#c5221f'] };
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+  function f(x) { if (x === '' || x == null || isNaN(Number(x))) return '—'; return Math.round(Number(x)).toLocaleString('en-US'); }
+  function cls(x) { return Number(x) < 0 ? 'neg' : ''; }
+  function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(function () { e.style.display = 'none'; }, 2200); }
+
+  function boot() { if (document.referrer.indexOf('admin.html') >= 0 || ls('karam_admin_pin')) $('home').style.display = 'flex'; if (ls(PK)) start(); else $('pinView').style.display = 'block'; }
+  function login() {
+    var p = $('pin').value.trim();
+    call('api_login', [p, 'dash']).then(function () { ls(PK, p); start(); }).catch(function (e) { $('pinMsg').textContent = e.message || 'تعذّر الدخول — بدها نت'; });
+  }
+  function start() {
+    $('pinView').style.display = 'none'; $('app').style.display = 'block';
+    var c = ls(CK); if (c) render(c, true);
+    load(); setInterval(load, 5 * 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+  }
+  function load() {
+    call('dash_data', [ls(PK)]).then(function (d) { ls(CK, d); render(d); })
+      .catch(function (e) {
+        if (e && /الرمز/.test(e.message)) { ls(PK, null); location.reload(); return; }
+        if (!cur) $('body').innerHTML = '<div class="loading">تعذّر التحميل — بدها نت.</div>'; else $('asof').textContent += ' · بدون نت';
+      });
+  }
+
+  function tile(ic, k, v, sub, c) {
+    return '<div class="tile"><div class="ic">' + ic + '</div><div class="t"><div class="k">' + esc(k) + '</div><div class="v num ' + (c == null ? cls(v) : c) + '">' + f(v) + '</div>' + (sub ? '<div class="s">' + esc(sub) + '</div>' : '') + '</div></div>';
+  }
+  function table(head, rows, empty) {
+    if (!rows.length) return '<div class="card"><div class="empty">' + (empty || 'ما في شي') + '</div></div>';
+    return '<div class="card scroll"><table><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr>' + rows.join('') + '</table></div>';
+  }
+  function render(d, cached) {
+    cur = d;
+    var s = d.summary || {}, c = s.current || {}, h = '';
+    $('asof').textContent = 'حتى ' + (s.today || '') + ' · الدولار ' + f(s.rate) + (cached ? ' · جارٍ التحديث…' : '');
+
+    var L = d.shopLinks || [];
+    if (L.length) {
+      h += '<h2>🔗 صفحات المحل <small>اضغطي على الأيقونة لتشاركيها</small></h2><div class="social">';
+      L.forEach(function (x, i) { var st = SOC[x.id] || ['🔗', '#15566d']; h += '<button class="soc" onclick="openSheet(' + i + ')"><span style="background:' + st[1] + '">' + st[0] + '</span>' + esc(x.name) + '</button>'; });
+      h += '</div>';
+    }
+
+    var aP = Math.round((c.aPct || 0.5) * 100), pP = Math.round((c.pPct || (1 - (c.aPct || 0.5))) * 100);
+    h += '<h2>📅 هذا الشهر <small>' + esc(s.month || '') + '</small></h2>';
+    h += '<div class="hero"><div class="k">صافي الربح لهلأ</div><div class="v num">' + f(c.net) + ' <small style="font-size:14px">ل.س</small></div>' +
+      '<div class="split"><div><small>حصة الإداري <span class="num">' + aP + '%</span></small><b class="num">' + f(c.aShare) + '</b></div><div><small>حصة الشريك <span class="num">' + pP + '%</span></small><b class="num">' + f(c.pShare) + '</b></div></div></div>';
+    h += '<div class="tiles" style="margin-top:10px">' + tile('🛍', 'ربح المبيعات', c.salesProfit) + tile('🧾', 'مصاريف تشغيلية', c.opex) + tile('🏠', 'إيجار الشهر', c.rent) +
+      (c.salaryOpex ? tile('👩‍💼', 'راتب الموظفة', c.salaryOpex, 'مخصوم من الربح') : '') +
+      tile('💵', 'نقص درج / صندوق', c.shortage, '', Number(c.shortage) > 0 ? 'warn' : '') + tile('📦', 'نقص مخزون', c.shrink, '', Number(c.shrink) ? 'warn' : '') + '</div>';
+
+    h += '<h2>⚖️ الأرصدة</h2><div class="tiles">' +
+      tile('👤', 'رصيد الإداري التراكمي', s.cumA, 'بعد السحوبات') + tile('🤝', 'رصيد الشريك التراكمي', s.cumP, 'بعد السحوبات') +
+      tile('🏦', 'الخزنة الدفترية', s.box) + tile('💰', 'رصيد الدرج المتوقع', s.drawerCash) +
+      tile('📦', 'المخزون بالكلفة', s.inventory) + tile('🏷', 'المخزون بسعر البيع', s.inventoryAtRetail) +
+      tile('🧍', 'ديون الزبائن', s.receivable) + tile('📝', 'عرابين عند المحل', s.deposits) +
+      tile('💲', 'دين الشريك $', s.partnerUsd) + tile('⏳', 'رصيد الفروقات', s.suspense, 'زيادات معلّقة', Number(s.suspense) > 0 ? 'warn' : '') + '</div>';
+
+    if ((s.pockets || []).length) {
+      h += '<h2>👛 المصاري المجنّبة <small>خارج الصندوق</small></h2><div class="tiles">';
+      s.pockets.forEach(function (p) { h += tile('💴', p.name + ' — ليرة', p.cash || 0) + tile('💵', p.name + ' — دولار', p.usd, p.usd ? 'كلفتها ' + f(p.syp) + ' ل.س' : ''); });
+      h += '</div>';
+    }
+
+    if (s.drawerToday) {
+      var t = s.drawerToday;
+      h += '<h2>💰 الدرج اليوم</h2><div class="tiles">' + tile('🧮', 'المتوقع', t.expected) + tile('✋', 'الفعلي', t.actual) +
+        tile('↔️', 'الفرق', t.diff, t.diff === '' ? 'لسا ما انعدّ' : '', Number(t.diff) < 0 ? 'neg' : Number(t.diff) > 0 ? 'pos' : '') + '</div>';
+    }
+
+    var rows = (d.report || []).slice().reverse().map(function (r) {
+      return '<tr><td>' + esc(r.month) + '</td>' + [r.salesProfit, r.opex, r.rent, r.dep, Number(r.shortage) + Number(r.shrink), r.net, r.aShare, r.adminW, r.cumA, r.pShare, r.partnerW, r.cumP]
+        .map(function (v, i) { return '<td class="n ' + ([5, 8, 11].indexOf(i) >= 0 ? cls(v) : '') + '">' + f(v) + '</td>'; }).join('') + '</tr>';
+    });
+    h += '<h2>📊 الأشهر</h2>' + table(['الشهر', 'ربح المبيعات', 'مصاريف', 'إيجار', 'اهتلاك', 'نقص', 'صافي الربح', 'حصة الإداري', 'سحب الإداري', 'رصيد الإداري', 'حصة الشريك', 'سحب الشريك', 'رصيد الشريك'], rows);
+
+    var low = (s.lowStock || []).slice().sort(function (a, b) { return a.qty - b.qty; });
+    h += '<div class="two"><div><h2>⚠️ أصناف قرّبت تخلص <small>' + low.length + '</small></h2>' +
+      table(['الصنف', 'الباقي', 'حد التنبيه'], low.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td class="n ' + (x.qty < 0 ? 'neg' : '') + '">' + x.qty + '</td><td class="n">' + x.alert + '</td></tr>'; }), 'ما في نواقص') + '</div>';
+    h += '<div><h2>💰 الدرج — آخر 14 يوم</h2>' + table(['اليوم', 'المتوقع', 'الفعلي', 'الفرق'], (d.drawer || []).map(function (x) {
+      return '<tr><td>' + esc(x.day) + '</td><td class="n">' + f(x.expected) + '</td><td class="n">' + f(x.actual) + '</td><td class="n ' + (Number(x.diff) < 0 ? 'neg' : Number(x.diff) > 0 ? 'pos' : '') + '">' + f(x.diff) + '</td></tr>';
+    })) + '</div></div>';
+
+    h += '<div class="two"><div><h2>🚚 الموردون</h2>' + table(['المورد', 'دين ل.س', 'دين $'], (s.suppliers || []).map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td class="n">' + f(x.syp) + '</td><td class="n">' + f(x.usd) + '</td></tr>'; })) + '</div>';
+    h += '<div><h2>🧍 الزبائن</h2>' + table(['الزبون', 'الدين', 'العربون'], (s.customers || []).filter(function (x) { return x.debt || x.deposit; }).map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td class="n">' + f(x.debt) + '</td><td class="n">' + f(x.deposit) + '</td></tr>'; }), 'ما في ديون') + '</div></div>';
+
+    h += '<h2>⏱ دوام الموظفة</h2>' + table(['اليوم', 'دخول', 'خروج', 'ساعات'], (d.attendance || []).map(function (a) {
+      return '<tr><td>' + esc(a[0]) + '</td><td class="n">' + esc(a[1]) + '</td><td class="n">' + esc(a[2]) + '</td><td class="n">' + esc(a[3]) + '</td></tr>';
+    }));
+    if (s.unconfirmed || s.negatives) h += '<div class="tiles" style="margin-top:10px">' + tile('❓', 'أصناف غير مؤكدة', s.unconfirmed, '', s.unconfirmed ? 'warn' : '') + tile('➖', 'أصناف رصيدها سالب', s.negatives, '', s.negatives ? 'neg' : '') + '</div>';
+
+    $('body').innerHTML = h;
+  }
+
+  /* المشاركة */
+  var shCur = null;
+  function openSheet(i) { shCur = cur.shopLinks[i]; $('shTitle').textContent = 'كرم ستور — ' + shCur.name; $('shUrl').textContent = shCur.url; $('shShare').style.display = navigator.share ? 'block' : 'none'; $('sheet').style.display = 'flex'; }
+  function closeSheet() { $('sheet').style.display = 'none'; }
+  function doShare() { navigator.share({ title: 'كرم ستور', text: 'كرم ستور — ' + shCur.name, url: shCur.url }).then(closeSheet).catch(function () { }); }
+  function doWa() { window.open('https://wa.me/?text=' + encodeURIComponent('كرم ستور — ' + shCur.name + '\n' + shCur.url), '_blank'); closeSheet(); }
+  function doCopy() {
+    var u = shCur.url;
+    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast('انتسخ الرابط ✓'); closeSheet(); })
+      .catch(function () { var t = document.createElement('textarea'); t.value = u; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('انتسخ الرابط ✓'); } catch (e) { prompt('انسخي الرابط:', u); } t.remove(); closeSheet(); });
+  }
+  function doOpen() { window.open(shCur.url, '_blank'); closeSheet(); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'pin') login(); });
+  boot();
+</script>
+</body>
+</html>

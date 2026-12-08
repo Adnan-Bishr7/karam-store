@@ -100,7 +100,7 @@
   <nav class="nav">
     <a class="on" href="admin.html"><span>🏠</span>الإدارة</a>
     <a href="owner.html"><span>🧾</span>البيع</a>
-    <a id="navDash" href="#" target="_blank"><span>📈</span>الحسابات</a>
+    <a href="dash.html"><span>📈</span>الحسابات</a>
     <a id="navSheet" href="#" target="_blank"><span>📊</span>الجدول</a>
   </nav>
   <div class="wrap">
@@ -158,13 +158,6 @@
       <div class="card">
         <h2>الإضافي بانتظار موافقتك <small id="otCnt"></small></h2>
         <div id="ots"></div>
-      </div>
-
-      <!-- تيليغرام -->
-      <div class="card">
-        <h2>تنبيهات تيليغرام <small id="tgState"></small></h2>
-        <div id="tgBox"></div>
-        <div id="tgMsg" class="msg"></div>
       </div>
 
       <!-- الأسابيع -->
@@ -286,7 +279,7 @@
     });
 
     // تيليغرام
-    renderTg(d.tg, n);
+    
 
     // الأسابيع + الرسم
     renderWeeks(d.weeks, d.staff.shiftHours * 6);
@@ -296,8 +289,8 @@
 
     // الروابط
     var base = location.href.replace(/[^/]*$/, '');
-    var L = [['تطبيق البيع (لـ' + n + ')', base + 'index.html'], ['شاشة البيع (إلك)', base + 'owner.html'], ['صفحة الإدارة (إلك)', base + 'admin.html'], ['جدول الحسابات', d.links.sheet], ['لوحة التحكم القديمة', d.links.oldDash]];
-    if (d.links) { $('navDash').href = d.links.oldDash; $('navSheet').href = d.links.sheet; }
+    var L = [['تطبيق البيع (لـ' + n + ')', base + 'index.html'], ['شاشة البيع (إلك)', base + 'owner.html'], ['صفحة الإدارة (إلك)', base + 'admin.html'], ['جدول الحسابات', d.links.sheet], ['لوحة الحسابات', base + 'dash.html'], ['تيليغرام والرموز وروابط المحل', d.links.sheet]];
+    if (d.links) { $('navSheet').href = d.links.sheet; }
     $('links').innerHTML = L.map(function (x) { return '<div class="link"><span>' + esc(x[0]) + '</span><a target="_blank" href="' + esc(x[1]) + '">فتح</a></div>'; }).join('');
   }
   /* تعديل الدوام: بيعبّي الخانات من اليوم اللي انضغط */

@@ -376,8 +376,8 @@
   function workSound(n) {
     if (!audioOk()) return;
     if (n === 'key') {                                  // طقطقة لوحة مفاتيح الكاشير
-      var now = Date.now(); if (now - lastKey < 45) return; lastKey = now;
-      noise(0.025, 2600 + Math.random() * 900, 1.4, 0.9); tone('square', 1900 + Math.random() * 200, 0.018, 0.03);
+      var now = Date.now(); if (now - lastKey < 110) return; lastKey = now;   // نقرة ناعمة وخفيفة كتير
+      tone('sine', 1250 + Math.random() * 120, 0.014, 0.018);
     } else if (n === 'scan') {                          // بيب ماسح الباركود
       tone('square', 2750, 0.11, 0.09);
     } else if (n === 'print') {                         // طابعة الفاتورة: سطور ورا بعض + قصّ الورقة
@@ -411,8 +411,8 @@
       if (!audioOk()) { $('sndMsg').textContent = '⚠ الصوت لسا مسكّر. علّي صوت الموبايل (مو صوت الرنين بس، صوت الوسائط) واضغطي كمان مرة.'; return; }
       $('sndMsg').textContent = '🔊 طقطقة الكتابة… بيب… الطابعة… البيعة… المنبّه';
       var w = workSnd; workSnd = true;
-      for (var i = 0; i < 6; i++) setTimeout(function () { workSound('key'); }, i * 110);
-      setTimeout(function () { workSound('scan'); }, 800);
+      for (var i = 0; i < 6; i++) setTimeout(function () { workSound('key'); }, i * 130);
+      setTimeout(function () { workSound('scan'); }, 900);
       setTimeout(function () { workSound('print'); }, 1300);
       setTimeout(function () { playFile('sale', 1); workSnd = w; }, 2500);
       setTimeout(function () { playFile('alarm', 1); }, 4300);
@@ -477,7 +477,7 @@
     $('chkBar').value = n; $('chkCount').textContent = n + ' / ' + CHK.length;
   }
   function doInstall() { if (!deferredInstall) return; deferredInstall.prompt(); deferredInstall.userChoice.then(function (r) { if (r.outcome === 'accepted') chkMark('install', true); deferredInstall = null; }); }
-  function playWork() { var w = workSnd; workSnd = true; for (var i = 0; i < 6; i++) setTimeout(function () { workSound('key'); }, i * 110); setTimeout(function () { workSound('scan'); }, 800); setTimeout(function () { workSound('print'); workSnd = w; }, 1300); }
+  function playWork() { var w = workSnd; workSnd = true; for (var i = 0; i < 6; i++) setTimeout(function () { workSound('key'); }, i * 130); setTimeout(function () { workSound('scan'); }, 800); setTimeout(function () { workSound('print'); workSnd = w; }, 1300); }
   function testAlarm() {
     alarmShow('test', 'هيك بيطلع المنبّه ⏰', 'وقت الدوام بيرن 3 مرات، وبيرجع يرن كل 3 دقايق لحتى تضغطي الزر.', [{ t: 'تمام، سمعته ✓', f: function () { alarmClose(); chkMark('alarm', true); } }]);
   }
@@ -961,7 +961,7 @@
   document.addEventListener('focusout', function () { setTimeout(function () { if (!/INPUT|SELECT/.test((document.activeElement || {}).tagName)) document.body.classList.remove('typing'); }, 100); });
   ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { if (!audioOk()) unlockAudio(); }, true); });
   /* طقطقة مع كل حرف أو رقم بينكتب: الزبون بيسمع إنها عم تشتغل عالنظام */
-  document.addEventListener('input', function (e) { if (/^(q|qty|disc|uprice|udesc|opName|opAmt|payName|payAmt)$/.test(e.target.id)) sound('key'); });
+  document.addEventListener('input', function (e) { if (/^(q|udesc|opName|payName)$/.test(e.target.id)) sound('key'); });   // بس بخانات الأسماء — الأرقام والخصم بلا صوت
   if ($('workChk')) $('workChk').checked = workSnd;
   boot();
 </script>
