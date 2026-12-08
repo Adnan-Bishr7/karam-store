@@ -50,6 +50,7 @@ var API_ROUTES = {
   api_tgStatus: function (a) { return staffTgStatus_(a[0]); },
   api_tgTest: function (a) { return staffTgTest_(a[0]); },
   api_checkDone: function (a) { return staffCheckDone_(a[0], a[1]); },
+  dash_data: function (a) { return dashData_(a[0]); },
   // شاشة البيع للمدير (نفس التطبيق برابط ?m=owner): نفس دوال البيع، بس بتتعلّم «شاشة المدير»
   adm_items: function (a) { return api_items(asSale_(a[0])); },
   adm_customers: function (a) { return api_customers(asSale_(a[0])); },
@@ -539,7 +540,8 @@ function tickStaff() {
       if (leftT.length && slot >= 1 && flag('task' + slot)) tgStaff_('✨ عندك ' + leftT.length + ' مهام لسا ما خلصت:\n' + leftT.map(function (x) { return '• ' + x.name; }).join('\n') + '\nلما تخلصي وحدة اضغطي «تم ✓» بالتطبيق.');
     }
     // مرة وحدة بعد هالتحديث: ورقة الروابط + فك روابط تيليغرام القديمة
-    if (prop_('LINKS_V', '') !== '3') { try { writeLinksSheet(); setProp_('LINKS_V', '3'); } catch (e3) { logErr_('links', e3); } }
+    if (prop_('LINKS_V', '') !== '4') { try { writeLinksSheet(); setProp_('LINKS_V', '4'); } catch (e3) { logErr_('links', e3); } }
+    try { tgSheetSync_(); } catch (e4) { logErr_('tgSheet', e4); }
     if (!prop_('FIX_ATT_1208', '')) {                                    // رغد طلعت 18:30 يوم 8/12 وما سجّلت خروج (بطلب المدير)
       var f8 = attFind_('2026-12-08'); if (f8 && f8.v[1]) setAttDay_('2026-12-08', f8.v[1], '18:30', 'المدير (طلب)');
       setProp_('FIX_ATT_1208', '1');
@@ -678,8 +680,8 @@ function setAttDay_(day, inHm, outHm, by) {
 
 /** الشاشة القديمة (رابط script.google.com) صارت توجّه للتطبيق الجديد، مشان ما يضل حدا يبيع أو يسجّل دوام منها */
 function newAppRedirect_(owner) {
-  var url = APP_BASE + (owner ? 'owner.html' : 'index.html');
-  return HtmlService.createHtmlOutput('<div dir="rtl" style="font-family:Tahoma;text-align:center;padding:40px 16px"><h2>انتقلنا للتطبيق الجديد 🌷</h2><p>هالشاشة القديمة وقفت. افتحي التطبيق الجديد من هون:</p><p><a target="_top" style="display:inline-block;background:#882b64;color:#fff;padding:14px 22px;border-radius:12px;text-decoration:none;font-size:18px" href="' + url + '">فتح التطبيق الجديد</a></p><p style="color:#777;font-size:13px;direction:ltr">' + url + '</p></div>')
+  var url = APP_BASE + (owner === 'dash' ? 'dash.html' : owner ? 'owner.html' : 'index.html');
+  return HtmlService.createHtmlOutput('<div dir="rtl" style="font-family:Tahoma;text-align:center;padding:40px 16px"><h2>انتقلنا للتطبيق الجديد 🌷</h2><p>هالشاشة القديمة وقفت. افتح التطبيق الجديد من هون:</p><p><a target="_top" style="display:inline-block;background:#882b64;color:#fff;padding:14px 22px;border-radius:12px;text-decoration:none;font-size:18px" href="' + url + '">فتح التطبيق الجديد</a></p><p style="color:#777;font-size:13px;direction:ltr">' + url + '</p></div>')
     .setTitle('كرم ستور').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -688,6 +690,7 @@ function newAppRedirect_(owner) {
 function doGet(e) {
   var route = e && e.parameter && e.parameter.p;
   if (route !== 'dash') return newAppRedirect_(route === 'owner');
+  if (!(e.parameter.old === '1')) return newAppRedirect_('dash');   // لوحة الحسابات صارت على GitHub (أرقام بس)
   return HtmlService.createHtmlOutputFromFile('Dashboard').setTitle('لوحة تحكم المحل').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -791,7 +794,7 @@ function writeLinksSheet() {
     ['ragad', '📱', 'تطبيق رغد', 'البيع والدوام والمهام. أيقونة وحدة على موبايل رغد بس.', APP_BASE + 'index.html'],
     ['admin', '🏠', 'تطبيقي — المدير', 'أيقونة وحدة على موبايلك والآيباد واللابتوب. منها بتتنقّل لكل الشاشات بالأزرار فوق.', APP_BASE + 'admin.html'],
     ['owner', '🧾', 'شاشة البيع — إلك', 'بتفتح من جوّا تطبيقك بزر 🧾. البيعات بتتلوّن أزرق بورقة المبيعات.', APP_BASE + 'owner.html'],
-    ['dash', '📈', 'لوحة الحسابات', 'الأرباح والجرد والإغلاق — إلك وللشريكة. بتفتح من جوّا تطبيقك بزر 📈.', exec + '?p=dash'],
+    ['dash', '📈', 'لوحة الحسابات', 'أرقام بس، بدون أي زر بيغيّر شي — إلك وللشريكة (أيقونة وحدة على موبايلها). بتفتح من تطبيقك بزر 📈.', APP_BASE + 'dash.html'],
     ['sheet', '📊', 'هالجدول', 'الدفتر الأساسي. محمي بحساب جوجل، ما إلو رمز.', ss.getUrl()]];
   r = 4;
   L.forEach(function (x, i) {
@@ -822,6 +825,17 @@ function writeLinksSheet() {
     sh.getRange(r, 4).setValue(keep[x[0]] || '').setBackground('#fff6d6').setFontColor('#15566d');
     sh.setRowHeight(r, 30); r++;
   });
+  // تيليغرام
+  r += 1;
+  title('🤖 تنبيهات تيليغرام', 'البوت بيبعت لشخصين بس: إنت والموظفة. الحالة بتتحدّث لحالها. علّم المربع وبيتنفّذ خلال 5 دقايق.');
+  [['tg_boss', '👤', 'المدير (إنت)', ''], ['tg_staff', '👩', 'الموظفة', ''],
+   ['tg_reset_s', '🔄', 'فك ربط الموظفة ورابط جديد', 'box'], ['tg_reset_b', '🔄', 'فك ربطي أنا ورابط جديد', 'box'], ['tg_test', '🔔', 'ابعت رسالة تجربة للاتنين', 'box']].forEach(function (x) {
+    sh.getRange(r, 1).setValue(x[0]);
+    sh.getRange(r, 2).setValue(x[1]).setFontSize(18).setHorizontalAlignment('center');
+    sh.getRange(r, 3).setValue(x[2]).setFontWeight('bold');
+    if (x[3] === 'box') { sh.getRange(r, 4).setValue('علّم المربع ←').setFontColor(MUTE).setHorizontalAlignment('left'); sh.getRange(r, 5).insertCheckboxes().setHorizontalAlignment('center'); sh.getRange(r, 6).setFontColor(MUTE).setFontSize(9).setWrap(true); }
+    sh.setRowHeight(r, 32); r++;
+  });
   // الدليل
   r += 1;
   title('📖 الدليل', '');
@@ -841,10 +855,11 @@ function writeLinksSheet() {
   });
   sh.getRange(1, 1, r + 2, 6).setFontFamily('Tahoma');
   sh.hideColumns(1);
-  var prot = sh.protect().setDescription('ورقة الروابط: بتتعدّل الرموز وروابط المحل بس'); prot.setUnprotectedRanges([sh.getRange(4, 5, 4, 1)].concat(rowsOf_(sh, 'shop_').map(function (rr) { return sh.getRange(rr, 4, 1, 2); })));
+  var prot = sh.protect().setDescription('ورقة الروابط: بتتعدّل الرموز وروابط المحل بس'); prot.setUnprotectedRanges([sh.getRange(4, 5, 4, 1)].concat(rowsOf_(sh, 'shop_').map(function (rr) { return sh.getRange(rr, 4, 1, 2); })).concat(rowsOf_(sh, 'tg_').map(function (rr) { return sh.getRange(rr, 5); })));
   prot.setWarningOnly(true);
   CacheService.getScriptCache().remove('LINK_VALS');
   cleanSettingsLinks_();
+  try { tgSheetSync_(); } catch (e) { logErr_('tgSheet', e); }
   return 'تمام ✓';
 }
 function rowsOf_(sh, prefix) { var v = sh.getRange(1, 1, sh.getLastRow(), 1).getValues(), out = []; v.forEach(function (x, i) { if (String(x[0]).indexOf(prefix) === 0) out.push(i + 1); }); return out; }
@@ -856,4 +871,41 @@ function cleanSettingsLinks_() {
     var k = s_(rw.v[0]);
     if (k === 'رمز شاشة البيع' || k === 'رمز لوحة التحكم') st.getRange(rw.row, 2).setValue('← صار بورقة «🔗 الروابط»').setFontColor('#4f6a73');
   });
+}
+
+/* ============================================================
+ *  14) لوحة الحسابات الجديدة (dash.html على GitHub): أرقام بس، بلا أي زر بيغيّر شي
+ * ============================================================ */
+function dashData_(pin) {
+  checkPin_(pin, 'dash');
+  var d = api_dashboard(pin);
+  delete d.sheetUrl; delete d.backupUrl;                 // الشريكة ما بتفوت عالجدول
+  d.shopLinks = shopLinks_();
+  return d;
+}
+
+/* ============================================================
+ *  15) تيليغرام من ورقة الروابط: الحالة بتتحدّث لحالها، والمربعات بتنفّذ خلال 5 دقايق
+ * ============================================================ */
+function tgSheetSync_() {
+  var sh = ss_().getSheetByName(LINKS_SHEET); if (!sh || sh.getLastRow() < 4) return;
+  var ids = sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(function (x) { return String(x[0]); });
+  var row = function (id) { var i = ids.indexOf(id); return i < 0 ? 0 : i + 1; };
+  var now = Utilities.formatDate(new Date(), TZ, 'MM-dd HH:mm'), S = staffSettings_();
+  [['tg_reset_s', function () { tgReset_('s'); return 'انفك ربط ' + S.staffName + '. رابطها الجديد بيطلعلها جوّا التطبيق.'; }],
+   ['tg_reset_b', function () { tgReset_('b'); return 'انفك ربطك. اضغط رابطك تحت واضغط Start.'; }],
+   ['tg_test', function () { var b = tgBoss_('🔔 تجربة من كرم ستور — التنبيهات شغّالة.'), s = tgStaff_('🔔 تجربة من كرم ستور يا ' + S.staffName + ' 🌷'); return 'إلك: ' + (b ? 'وصلت ✓' : 'ما وصلت') + ' — ' + S.staffName + ': ' + (s ? 'وصلت ✓' : 'ما وصلت'); }]
+  ].forEach(function (x) {
+    var r = row(x[0]); if (!r) return;
+    if (sh.getRange(r, 5).getValue() === true) { var msg = x[1](); sh.getRange(r, 5).setValue(false); sh.getRange(r, 6).setValue(now + ' — ' + msg); }
+  });
+  var rb = row('tg_boss'), rs = row('tg_staff'), boss = !!prop_('TG_BOSS', ''), staff = !!prop_('TG_STAFF', '');
+  if (rb) {
+    sh.getRange(rb, 4).setValue(boss ? '✅ مربوط' : '⏳ لسا — اضغط الرابط من موبايلك وبتيليغرام اضغط Start').setFontColor(boss ? '#137333' : '#b26a00');
+    var lb = sh.getRange(rb, 5, 1, 2); if (boss) lb.breakApart().setValue(''); else { lb.merge(); sh.getRange(rb, 5).setFormula('=HYPERLINK("' + tgLink_('b') + '";"رابط ربطك")'); }
+  }
+  if (rs) {
+    sh.getRange(rs, 4).setValue(staff ? '✅ مربوطة' : '⏳ لسا — بتربط من جوّا التطبيق (فحص التطبيق)').setFontColor(staff ? '#137333' : '#b26a00');
+    var ls2 = sh.getRange(rs, 5, 1, 2); if (staff) ls2.breakApart().setValue(''); else { ls2.merge(); sh.getRange(rs, 5).setFormula('=HYPERLINK("' + tgLink_('s') + '";"رابطها (إذا بدك تبعتو)")'); }
+  }
 }
