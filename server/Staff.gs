@@ -53,7 +53,7 @@ var API_ROUTES = {
   // شاشة البيع للمدير (نفس التطبيق برابط ?m=owner): نفس دوال البيع، بس بتتعلّم «شاشة المدير»
   adm_items: function (a) { return api_items(asSale_(a[0])); },
   adm_customers: function (a) { return api_customers(asSale_(a[0])); },
-  adm_drawer: function (a) { checkPin_(a[0], 'dash'); return drawerExpected_(); },
+  adm_drawer: function (a) { checkPin_(a[0], 'owner'); return drawerExpected_(); },
   adm_submitSales: function (a) { return ownerSales_(a[0], a[1]); },
   adm_submitOps: function (a) { return ownerOps_(a[0], a[1]); }
 };
@@ -62,7 +62,7 @@ var API_ROUTES = {
  *  1-ب) بيع المدير: بيمرق على نفس دوال البيع القديمة بدون أي تغيير عليها،
  *  وبعدين بيغيّر علامة المصدر من «شاشة البيع» لـ«شاشة المدير» مشان اللون بالجدول.
  * ============================================================ */
-function asSale_(pin) { checkPin_(pin, 'dash'); return readSettings_().salePin; }
+function asSale_(pin) { checkPin_(pin, 'owner'); return salePin_(); }
 function ownerSales_(pin, lines) {
   var res = api_submitSales(asSale_(pin), lines), want = {};
   (lines || []).forEach(function (l) { if (l && l.id) want[String(l.id)] = 1; });
@@ -378,14 +378,14 @@ function staffTaskDone_(pin, id) {
   return tasksToday_();
 }
 function admAddTask_(pin, name, repeat) {
-  checkPin_(pin, 'dash');
+  checkPin_(pin, 'admin');
   name = s_(name); if (!name) throw new Error('اكتب اسم المهمة');
   var id = Utilities.getUuid().slice(0, 8);
   taskSheet_().appendRow([id, name, repeat === 'كل يوم' ? 'كل يوم' : 'مرة وحدة', todayDay_(), '']);
   return tasksToday_();
 }
 function admDelTask_(pin, id) {
-  checkPin_(pin, 'dash');
+  checkPin_(pin, 'admin');
   var r = taskRows_().filter(function (x) { return x.v[0] === s_(id); })[0];
   if (r) taskSheet_().deleteRow(r.row);
   return tasksToday_();
@@ -413,7 +413,7 @@ function staffDrawer_(pin) { checkPin_(pin, 'sale'); return drawerExpected_(); }
  *  7) صفحة المدير
  * ============================================================ */
 function admOverview_(pin) {
-  checkPin_(pin, 'dash');
+  checkPin_(pin, 'admin');
   try { if (prop_('TG_TOKEN', '') && (!prop_('TG_BOSS', '') || !prop_('TG_STAFF', ''))) tgPoll_(); } catch (e) { }
   var S = staffSettings_(), today = todayDay_(), r = attFind_(today), sat = weekStartOf_(today);
   var pend = attAll_().filter(function (x) { return x.v[10] === 'بانتظار الموافقة'; }).map(function (x) {
@@ -433,19 +433,19 @@ function admOverview_(pin) {
   };
 }
 function admOtDecide_(pin, day, approve) {
-  checkPin_(pin, 'dash');
+  checkPin_(pin, 'admin');
   var r = attFind_(s_(day)); if (!r) throw new Error('ما لقيت هاليوم');
   attSheet2_().getRange(r.row, 10, 1, 2).setNumberFormat('@').setValues([[approve ? String(Math.round(n_(r.v[4]) * 60)) : '0', approve ? 'معتمد' : 'مرفوض']]);
   return admOverview_(pin);
 }
 function admCloseWeek_(pin, sat) {
-  checkPin_(pin, 'dash');
+  checkPin_(pin, 'admin');
   if (s_(sat) >= weekStartOf_(todayDay_()) && dowTZ_() !== 4 && dowTZ_() !== 5) throw new Error('الأسبوع لسا ما خلص — التثبيت بيصير الخميس بعد الدوام أو الجمعة.');
   closeWeek_(s_(sat), 'المدير');
   return admOverview_(pin);
 }
 function admSaveSettings_(pin, o) {
-  checkPin_(pin, 'dash');
+  checkPin_(pin, 'admin');
   if (o.name) setSetting_('اسم الموظفة', s_(o.name));
   if (n_(o.goal) > 0) setSetting_('هدف المبيعات اليومي', n_(o.goal));
   if (n_(o.salary) > 0) setSetting_('راتب الموظفة الأسبوعي $', n_(o.salary));
@@ -458,7 +458,7 @@ function admSaveSettings_(pin, o) {
  *  رغد والمدير بيربطوا حالهم بالضغط على رابط فيه رمز سري (start=s… أو b…).
  * ============================================================ */
 function admSetToken_(pin, token) {
-  checkPin_(pin, 'dash');
+  checkPin_(pin, 'admin');
   token = s_(token);
   var res = JSON.parse(UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/getMe', { muteHttpExceptions: true }).getContentText() || '{}');
   if (!res.ok) throw new Error('التوكن غلط — انسخه كامل من BotFather');
@@ -494,7 +494,7 @@ function tgPoll_() {
   });
 }
 function admTgTest_(pin) {
-  checkPin_(pin, 'dash');
+  checkPin_(pin, 'admin');
   try { tgPoll_(); } catch (e) { }                 // يربط فوراً اللي ضغط Start من شوي
   return { staff: tgStaff_('🔔 تجربة من كرم ستور — إذا وصلتك هالرسالة، التنبيهات شغّالة.'), boss: tgBoss_('🔔 تجربة — التنبيهات شغّالة.') };
 }
@@ -539,7 +539,11 @@ function tickStaff() {
       if (leftT.length && slot >= 1 && flag('task' + slot)) tgStaff_('✨ عندك ' + leftT.length + ' مهام لسا ما خلصت:\n' + leftT.map(function (x) { return '• ' + x.name; }).join('\n') + '\nلما تخلصي وحدة اضغطي «تم ✓» بالتطبيق.');
     }
     // مرة وحدة بعد هالتحديث: ورقة الروابط + فك روابط تيليغرام القديمة
-    if (prop_('LINKS_V', '') !== '1') { try { writeLinksSheet(); setProp_('LINKS_V', '1'); } catch (e3) { logErr_('links', e3); } }
+    if (prop_('LINKS_V', '') !== '2') { try { writeLinksSheet(); setProp_('LINKS_V', '2'); } catch (e3) { logErr_('links', e3); } }
+    if (!prop_('FIX_ATT_1208', '')) {                                    // رغد طلعت 18:30 يوم 8/12 وما سجّلت خروج (بطلب المدير)
+      var f8 = attFind_('2026-12-08'); if (f8 && f8.v[1]) setAttDay_('2026-12-08', f8.v[1], '18:30', 'المدير (طلب)');
+      setProp_('FIX_ATT_1208', '1');
+    }
     if (prop_('TG_RESET_V', '') !== '1') { tgReset_('all'); setProp_('TG_RESET_V', '1'); }
     // الجمعة الصبح: تثبيت الأسبوع اللي خلص وبعت الملخّص
     if (dow === 5 && nm >= 9 * 60 && flag('close')) {
@@ -643,7 +647,11 @@ function mergeStaffSheets() {
  *  بيكتب سطر اليوم بورقة «الدوام» وبيعيد حساب الساعات، وبيترك ملاحظة «عدّلها المدير» مع الوقت القديم.
  * ============================================================ */
 function admSetAtt_(pin, day, inHm, outHm) {
-  checkPin_(pin, 'dash');
+  checkPin_(pin, 'admin');
+  setAttDay_(day, inHm, outHm, 'المدير');
+  return admOverview_(pin);
+}
+function setAttDay_(day, inHm, outHm, by) {
   day = s_(day); inHm = s_(inHm); outHm = s_(outHm);
   var hm = function (x) { return /^[0-9]{1,2}:[0-9]{2}$/.test(x); };
   if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day)) throw new Error('التاريخ غلط');
@@ -660,13 +668,12 @@ function admSetAtt_(pin, day, inHm, outHm) {
       tot = (total / 60).toFixed(2); ex = (extra / 60).toFixed(2); st = extra > 5 ? 'بانتظار الموافقة' : '';
     }
     var old = r ? r.v : [day, '', '', '', '', '', '', '', '', '', ''];
-    var stamp = 'عدّلها المدير ' + Utilities.formatDate(new Date(), TZ, 'MM-dd HH:mm') + ' (كان ' + (old[1] || '—') + '→' + (old[2] || '—') + ')';
+    var stamp = 'عدّلها ' + (by || 'المدير') + ' ' + Utilities.formatDate(new Date(), TZ, 'MM-dd HH:mm') + ' (كان ' + (old[1] || '—') + '→' + (old[2] || '—') + ')';
     var row = [day, inHm, outHm, tot, ex, old[5], old[6], [old[7], stamp].filter(String).join(' — '), hm(old[8]) ? old[8] : '', '', st];
     if (r) sh.getRange(r.row, 1, 1, 11).setNumberFormat('@').setValues([row]);
     else sh.getRange(Math.max(2, sh.getLastRow() + 1), 1, 1, 11).setNumberFormat('@').setValues([row]);
   } finally { lock.releaseLock(); }
   try { renderStaffSheet_(); } catch (e) { }
-  return admOverview_(pin);
 }
 
 /** الشاشة القديمة (رابط script.google.com) صارت توجّه للتطبيق الجديد، مشان ما يضل حدا يبيع أو يسجّل دوام منها */
@@ -724,43 +731,129 @@ function tgReset_(who) {
   if (who === 's' || who === 'all') { P.deleteProperty('TG_STAFF'); setProp_('TG_CODE_S', Utilities.getUuid().replace(/-/g, '').slice(0, 10)); }
   if (who === 'b' || who === 'all') { P.deleteProperty('TG_BOSS'); setProp_('TG_CODE_B', Utilities.getUuid().replace(/-/g, '').slice(0, 10)); }
 }
-function admTgReset_(pin, who) { checkPin_(pin, 'dash'); try { tgPoll_(); } catch (e) { } tgReset_(who === 'b' ? 'b' : 's'); return admOverview_(pin); }
+function admTgReset_(pin, who) { checkPin_(pin, 'admin'); try { tgPoll_(); } catch (e) { } tgReset_(who === 'b' ? 'b' : 's'); return admOverview_(pin); }
 /** من المحرّر: فك كل الروابط وعمل روابط جديدة (بتنكتب بالسجل) */
 function tgResetAll() { try { tgPoll_(); } catch (e) { } tgReset_('all'); Logger.log('المدير: ' + tgLink_('b')); Logger.log('الموظفة: ' + tgLink_('s')); }
 
-/** ورقة «🔗 الروابط»: كل الروابط بمكان واحد، مع رمز QR تصوّره من الموبايل. بتنكتب لحالها، ومنك بالمحرّر: writeLinksSheet */
+/* ============================================================
+ *  13) ورقة «🔗 الروابط»: كل الروابط والرموز وروابط المحل والدليل بمكان واحد
+ *  العمود A (مخفي) فيه مفتاح كل سطر. الرمز بالعمود E: غيّره من هون وبيتغيّر عالشاشة فوراً (خلال نص دقيقة).
+ * ============================================================ */
+var LINKS_SHEET = '🔗 الروابط';
+var PIN_IDS = { sale: 'ragad', admin: 'admin', owner: 'owner', dash: 'dash' };
+var GUIDE_PDF = APP_BASE + 'docs/guide.pdf';
+
+/** كل القيم اللي بتنكتب بإيد المدير بالورقة (الرموز وروابط المحل): مفتاح ← قيمة */
+function linkVals_() {
+  var c = CacheService.getScriptCache(), hit = c.get('LINK_VALS'); if (hit) return JSON.parse(hit);
+  var out = {}, sh = ss_().getSheetByName(LINKS_SHEET);
+  if (sh && sh.getLastRow() >= 4) sh.getRange(4, 1, sh.getLastRow() - 3, 5).getDisplayValues().forEach(function (v) { if (v[0]) out[v[0]] = s_(v[0].indexOf('shop_') === 0 ? v[3] : v[4]); });
+  c.put('LINK_VALS', JSON.stringify(out), 30);
+  return out;
+}
+/** نسخة جديدة من checkPin_ (بتغطّي على القديمة): كل شاشة إلها رمزها من ورقة الروابط */
+function checkPin_(pin, kind) {
+  var want = linkVals_()[PIN_IDS[kind] || kind];
+  if (!want) { var S = readSettings_(); want = kind === 'sale' ? S.salePin : S.dashPin; }       // احتياط إذا الورقة انمسحت
+  if (!want || !/^[0-9]{4,}$/.test(want) || String(pin) !== String(want)) throw new Error('الرمز غير صحيح');
+}
+function salePin_() { return linkVals_().ragad || readSettings_().salePin; }
+/** روابط المحل (فيسبوك، إنستغرام…) للوحة الحسابات */
+function shopLinks_() {
+  var v = linkVals_();
+  return [['fb', 'فيسبوك'], ['ig', 'إنستغرام'], ['wa', 'واتساب'], ['web', 'الموقع'], ['map', 'الموقع عالخريطة']]
+    .map(function (x) { return { id: x[0], name: x[1], url: v['shop_' + x[0]] || '' }; }).filter(function (x) { return /^https?:\/\//.test(x.url); });
+}
+
 function writeLinksSheet() {
-  var ss = ss_(), name = '🔗 الروابط', sh = ss.getSheetByName(name);
-  if (!sh) sh = ss.insertSheet(name, 0);
-  sh.clear(); sh.setRightToLeft(true); sh.setTabColor('#173841'); sh.setHiddenGridlines(true);
-  var exec = webUrl_().replace(/\/dev$/, '/exec');
+  var ss = ss_(), sh = ss.getSheetByName(LINKS_SHEET), keep = {};
+  if (sh && sh.getLastRow() >= 4) sh.getRange(4, 1, sh.getLastRow() - 3, 5).getDisplayValues().forEach(function (v) { if (v[0]) keep[v[0]] = v[0].indexOf('shop_') === 0 ? v[3] : v[4]; });
+  if (!sh) sh = ss.insertSheet(LINKS_SHEET, 0);
+  var S = readSettings_(), exec = webUrl_().replace(/\/dev$/, '/exec');
+  // أول مرة: الرموز بتنتقل من ورقة الإعدادات
+  if (!keep.ragad) keep.ragad = S.salePin; if (!keep.admin) keep.admin = S.dashPin; if (!keep.owner) keep.owner = S.dashPin; if (!keep.dash) keep.dash = S.dashPin;
+  sh.clear(); sh.clearFormats(); sh.getImages && sh.getImages().forEach(function (im) { im.remove(); });
+  sh.setRightToLeft(true); sh.setTabColor('#173841'); sh.setHiddenGridlines(true);
+  [24, 54, 210, 330, 120, 140].forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
+  var NAVY = '#173841', SOFT = '#e3eef2', MUTE = '#4f6a73', r = 1;
+  var title = function (t, sub) {
+    sh.getRange(r, 2, 1, 5).merge().setValue(t).setFontSize(15).setFontWeight('bold').setFontColor('#ffffff').setBackground(NAVY).setHorizontalAlignment('right');
+    sh.setRowHeight(r, 34); r++;
+    if (sub) { sh.getRange(r, 2, 1, 5).merge().setValue(sub).setFontColor(MUTE).setWrap(true); sh.setRowHeight(r, 30); r++; }
+  };
+  sh.getRange('B1:F1').merge().setValue('كرم ستور — الروابط والرموز').setFontSize(20).setFontWeight('bold').setFontColor('#ffffff').setBackground(NAVY).setHorizontalAlignment('center');
+  sh.setRowHeight(1, 52);
+  sh.getRange('B2:F2').merge().setValue('اضغط اسم الشاشة ليفتح، أو صوّر رمز الـQR بكاميرا الموبايل. الرمز بتغيّره من هون مباشرة (4 أرقام أو أكتر) وبيتغيّر عالشاشة خلال نص دقيقة.')
+    .setFontColor(MUTE).setHorizontalAlignment('center').setWrap(true);
+  sh.setRowHeight(2, 34);
+  sh.getRange('B3:F3').setValues([['', 'الشاشة', 'شو هي', 'الرمز', 'افتح عالموبايل']]).setFontWeight('bold').setBackground(SOFT).setHorizontalAlignment('center');
   var L = [
-    ['📱', 'تطبيق رغد', 'البيع والدوام والمهام. على موبايل رغد بس — أيقونة وحدة.', APP_BASE + 'index.html', 'رمز البيع'],
-    ['🏠', 'تطبيقي (المدير)', 'أيقونة وحدة على موبايلك والآيباد واللابتوب. منها بتتنقّل بالأزرار لشاشة البيع ولوحة الحسابات والجدول.', APP_BASE + 'admin.html', 'رمز المدير'],
-    ['🧾', 'شاشة البيع (إلك)', 'بتفتح من جوّا تطبيقك بزر 🧾 — ما بدها أيقونة لحالها.', APP_BASE + 'owner.html', 'رمز المدير'],
-    ['📈', 'لوحة الحسابات', 'الأرباح والجرد والإغلاق. بتفتح من جوّا تطبيقك بزر 📈.', exec + '?p=dash', 'رمز المدير'],
-    ['📊', 'هالجدول', 'الدفتر الأساسي.', ss.getUrl(), '']];
-  sh.setColumnWidth(1, 20); sh.setColumnWidth(2, 60); sh.setColumnWidth(3, 230); sh.setColumnWidth(4, 360); sh.setColumnWidth(5, 110); sh.setColumnWidth(6, 130);
-  sh.getRange('B1:F1').merge().setValue('كرم ستور — كل الروابط').setFontSize(18).setFontWeight('bold').setFontColor('#ffffff').setBackground('#173841').setHorizontalAlignment('center');
-  sh.setRowHeight(1, 44);
-  sh.getRange('B2:F2').merge().setValue('اضغط الاسم ليفتح. أو صوّر رمز الـQR بكاميرا الموبايل ليفتح عالموبايل. الرموز نفسها بورقة «الإعدادات» (S6 رغد، S7 إنت).').setFontColor('#4f6a73').setHorizontalAlignment('center').setWrap(true);
-  sh.setRowHeight(2, 36);
-  sh.getRange('B3:F3').setValues([['', 'الشاشة', 'شو هي', 'الرمز', 'افتح عالموبايل']]).setFontWeight('bold').setBackground('#e3eef2');
+    ['ragad', '📱', 'تطبيق رغد', 'البيع والدوام والمهام. أيقونة وحدة على موبايل رغد بس.', APP_BASE + 'index.html'],
+    ['admin', '🏠', 'تطبيقي (المدير)', 'أيقونة وحدة على موبايلك والآيباد واللابتوب. منها بتتنقّل لكل الشاشات بالأزرار فوق.', APP_BASE + 'admin.html'],
+    ['owner', '🧾', 'شاشة البيع (إلك)', 'بتفتح من جوّا تطبيقك بزر 🧾. البيعات بتتلوّن أزرق بورقة المبيعات.', APP_BASE + 'owner.html'],
+    ['dash', '📈', 'لوحة الحسابات', 'الأرباح والجرد والإغلاق — إلك وللشريكة. بتفتح من جوّا تطبيقك بزر 📈.', exec + '?p=dash'],
+    ['sheet', '📊', 'هالجدول', 'الدفتر الأساسي. محمي بحساب جوجل، ما إلو رمز.', ss.getUrl()]];
+  r = 4;
   L.forEach(function (x, i) {
-    var r = 4 + i;
-    sh.getRange(r, 2).setValue(x[0]).setFontSize(26).setHorizontalAlignment('center');
-    sh.getRange(r, 3).setFormula('=HYPERLINK("' + x[3] + '";"' + x[1] + '")').setFontSize(14).setFontWeight('bold');
-    sh.getRange(r, 4).setValue(x[2]).setWrap(true).setFontColor('#4f6a73');
-    sh.getRange(r, 5).setValue(x[4]).setHorizontalAlignment('center');
-    sh.getRange(r, 6).setFormula('=IMAGE("https://quickchart.io/qr?size=220&margin=1&text=' + encodeURIComponent(x[3]) + '")');
-    sh.setRowHeight(r, 120);
-    sh.getRange(r, 2, 1, 5).setBackground(i % 2 ? '#f7fbfc' : '#ffffff').setVerticalAlignment('middle');
+    sh.getRange(r, 1).setValue(x[0]);
+    sh.getRange(r, 2).setValue(x[1]).setFontSize(26).setHorizontalAlignment('center');
+    sh.getRange(r, 3).setFormula('=HYPERLINK("' + x[4] + '";"' + x[2] + '")').setFontSize(14).setFontWeight('bold');
+    sh.getRange(r, 4).setValue(x[3]).setWrap(true).setFontColor(MUTE);
+    var pc = sh.getRange(r, 5).setNumberFormat('@').setHorizontalAlignment('center').setFontSize(16).setFontWeight('bold');
+    if (x[0] === 'sheet') pc.setValue('—').setFontColor(MUTE); else pc.setValue(keep[x[0]] || '').setBackground('#fff6d6').setFontColor('#6b4b00');
+    sh.getRange(r, 6).setFormula('=IMAGE("https://quickchart.io/qr?size=220&margin=1&text=' + encodeURIComponent(x[4]) + '")');
+    sh.setRowHeight(r, 118);
+    sh.getRange(r, 2, 1, 4).setVerticalAlignment('middle'); if (i % 2) sh.getRange(r, 2, 1, 4).setBackground('#f7fbfc');
+    if (x[0] !== 'sheet') sh.getRange(r, 5).setBackground('#fff6d6');
+    r++;
   });
   sh.getRange(3, 2, L.length + 1, 5).setBorder(true, true, true, true, true, true, '#cfe0e6', SpreadsheetApp.BorderStyle.SOLID);
-  sh.getRange(1, 1, 20, 6).setFontFamily('Tahoma');
-  // الروابط المتفرقة القديمة بورقة الإعدادات: بتأشّر عالورقة الجديدة (خانات الرموز بالعمود S ما بتنلمس)
-  var st = sh_(SH.SET);
-  st.getRange('P2:R3').setValues([['كل الروابط صارت بورقة «🔗 الروابط»', '', ''], ['', '', '']]);
-  st.getRange('P5:R8').setValues([['الرموز', '', ''], ['رمز تطبيق رغد ←', '', ''], ['رمز المدير (تطبيقك + شاشة البيع + لوحة الحسابات) ←', '', ''], ['', '', '']]);
+  var pinProt = sh.getRange(4, 5, 4, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireFormulaSatisfied('=REGEXMATCH(TO_TEXT(E4);"^[0-9]{4,}$")').setAllowInvalid(false).setHelpText('الرمز: أرقام بس، 4 أو أكتر').build());
+
+  // روابط المحل
+  r += 1;
+  title('🌐 روابط المحل', 'حط الروابط بالعمود الأصفر. بتطلع أيقونات بلوحة الحسابات، والشريكة بتقدر تشاركها مع صحابها. السطر الفاضي ما بيطلع.');
+  sh.getRange(r, 2, 1, 4).setValues([['', 'الحساب', 'الرابط', '']]).setFontWeight('bold').setBackground(SOFT); r++;
+  [['shop_fb', '📘', 'فيسبوك'], ['shop_ig', '📸', 'إنستغرام'], ['shop_wa', '💬', 'واتساب (مثلاً https://wa.me/9639xxxxxxxx)'], ['shop_web', '🌐', 'الموقع'], ['shop_map', '📍', 'الموقع عالخريطة']].forEach(function (x) {
+    sh.getRange(r, 1).setValue(x[0]);
+    sh.getRange(r, 2).setValue(x[1]).setFontSize(18).setHorizontalAlignment('center');
+    sh.getRange(r, 3).setValue(x[2]).setFontWeight('bold');
+    sh.getRange(r, 4, 1, 2).merge(); sh.getRange(r, 5).setValue('');
+    sh.getRange(r, 4).setValue(keep[x[0]] || '').setBackground('#fff6d6').setFontColor('#15566d');
+    sh.setRowHeight(r, 30); r++;
+  });
+  // الدليل
+  r += 1;
+  title('📖 الدليل', '');
+  sh.getRange(r, 2).setValue('📄').setFontSize(18).setHorizontalAlignment('center');
+  sh.getRange(r, 3, 1, 2).merge().setFormula('=HYPERLINK("' + GUIDE_PDF + '";"افتح الدليل كملف PDF (فيه روابط بتنضغط)")').setFontWeight('bold'); sh.setRowHeight(r, 30); r++;
+  var G = [
+    ['كم أيقونة على كل موبايل؟', 'أيقونة وحدة لكل شخص، وما في شي ينزل من المتجر. إنت: افتح «تطبيقي (المدير)» ← (⋮) ← «تثبيت التطبيق» (آيفون/آيباد: زر المشاركة ← «إضافة إلى الشاشة الرئيسية»). رغد: «تطبيق رغد» بنفس الطريقة. امسح أي أيقونة قديمة.'],
+    ['التنقّل جوّا تطبيقك', 'أزرار فوق: 🏠 الإدارة · 🧾 البيع · 📈 الحسابات · 📊 الجدول. ومن شاشة البيع بترجع بزر 🏠.'],
+    ['تيليغرام', 'البوت بيبعت لشخصين بس: إنت والموظفة. صفحة الإدارة ← «تنبيهات تيليغرام»: رابط ربطك، ونسخ رابط الموظفة، وزرين «فك الربط ورابط جديد» إذا تبدّل موبايل.'],
+    ['إذا تبدّلت الموظفة', '١) صفحة الإدارة ← الإعدادات: الاسم والراتب. ٢) هون: غيّر رمز «تطبيق رغد». ٣) صفحة الإدارة ← تيليغرام ← «فك ربط الموظفة ورابط جديد». ٤) ابعتلها الرابط والرمز، وبتعمل «فحص التطبيق» للآخر، وبيوصلك عالتيليغرام. الرواتب القديمة محفوظة.'],
+    ['نسيت تسجّل خروج', 'صفحة الإدارة ← تحت «الأسبوع» ← اضغط اليوم ← اكتب الخروج ← «حفظ الدوام». الساعات بتنحسب من جديد وبيضل مكتوب إنك عدّلتها.'],
+    ['إذا وقف التطبيق', 'رغد بترجع للدفتر الورقي (الصنف، الكمية، السعر، الوقت)، وإنت بتدخّلهم بورقة «المبيعات» بعدين. نسخة احتياطية من الجدول بتنعمل لحالها كل جمعة بمجلد «نسخ كرم ستور» على Drive.']];
+  G.forEach(function (x) {
+    sh.getRange(r, 3).setValue(x[0]).setFontWeight('bold').setVerticalAlignment('top');
+    sh.getRange(r, 4, 1, 3).merge().setValue(x[1]).setWrap(true).setFontColor('#28434b').setVerticalAlignment('top');
+    sh.setRowHeight(r, 54); r++;
+  });
+  sh.getRange(1, 1, r + 2, 6).setFontFamily('Tahoma');
+  sh.hideColumns(1);
+  var prot = sh.protect().setDescription('ورقة الروابط: بتتعدّل الرموز وروابط المحل بس'); prot.setUnprotectedRanges([sh.getRange(4, 5, 4, 1)].concat(rowsOf_(sh, 'shop_').map(function (rr) { return sh.getRange(rr, 4, 1, 2); })));
+  prot.setWarningOnly(true);
+  CacheService.getScriptCache().remove('LINK_VALS');
+  cleanSettingsLinks_();
   return 'تمام ✓';
+}
+function rowsOf_(sh, prefix) { var v = sh.getRange(1, 1, sh.getLastRow(), 1).getValues(), out = []; v.forEach(function (x, i) { if (String(x[0]).indexOf(prefix) === 0) out.push(i + 1); }); return out; }
+/** تنظيف ورقة الإعدادات: الروابط القديمة والرموز صارت بورقة الروابط */
+function cleanSettingsLinks_() {
+  var st = sh_(SH.SET);
+  st.getRange('P1:T12').breakApart().clearContent().clearFormat().clearDataValidations();
+  rowsAt_(SH.SET, 1, 2).forEach(function (rw) {
+    var k = s_(rw.v[0]);
+    if (k === 'رمز شاشة البيع' || k === 'رمز لوحة التحكم') st.getRange(rw.row, 2).setValue('← صار بورقة «🔗 الروابط»').setFontColor('#4f6a73');
+  });
 }
