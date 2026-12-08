@@ -86,7 +86,7 @@
   /* المنبّه */
   #alarm { position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center; background:#382342cc; padding:20px; }
   #alarm .box { background:#fffafd; border-radius:20px; padding:22px; max-width:380px; width:100%; text-align:center; animation:pop .4s ease; }
-  #alarm h2 { margin:0 0 6px; font-size:24px; } #alarm p { color:var(--mute); margin:0 0 6px; }
+  #alarm h2 { margin:0 0 6px; font-size:24px; } #alarm p { color:var(--mute); margin:0 0 6px; white-space:pre-line; }
   #pinView { max-width:360px; margin:60px auto; text-align:center; }
   #pinView .logo { width:120px; height:120px; margin:0 auto 6px; border-radius:24px; background:#fcf9f0 url(icons/logo.jpg) center/cover; }
   /* وضع المدير: ألوان صفحة الإدارة، وبلا دوام ولا هدف ولا مهام */
@@ -95,6 +95,22 @@
   html.owner #goalCard, html.owner #taskCard, html.owner #attCard, html.owner #tgCard, html.owner #shiftPill, html.owner #gate { display:none !important; }
   html.owner .brand::after { content:' — المدير'; font-weight:normal; font-size:13px; color:#bfe3ee; }
   @media (min-width:760px) { .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; } }
+  /* شاشة الفحص */
+  #chkStart { display:none; background:linear-gradient(135deg,#882b64,#c2477f); color:#fff; border:0; text-align:center; }
+  #chkStart b { font-size:20px; display:block; margin-bottom:4px; } #chkStart .btn { background:#fff; color:#882b64; font-size:19px; }
+  #chk { position:fixed; inset:0; z-index:70; background:var(--bg); overflow-y:auto; display:none; }
+  #chk .head { position:sticky; top:0; background:#382342; color:#fff; padding:12px 14px; z-index:2; }
+  #chk .head b { font-size:18px; } #chk .head progress { accent-color:#f6c1dc; margin-top:6px; }
+  .step { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:14px; margin:10px 0; }
+  .step.ok { border-color:#1e9e5a; background:#f1fbf4; } .step.bad { border-color:#e0a000; background:#fff8e6; }
+  .step h3 { margin:0 0 4px; font-size:17px; display:flex; justify-content:space-between; gap:8px; }
+  .step h3 span:last-child { font-size:22px; }
+  .step p { margin:0 0 8px; color:var(--mute); font-size:14px; }
+  .step .two { display:flex; gap:8px; } .step .two .btn { margin-top:6px; }
+  .btn.yes { background:#1e7a4d; } .btn.no { background:#f3e9f6; color:var(--bad); font-weight:normal; }
+  #chkDone { font-size:21px; padding:20px; background:#1e7a4d; }
+  #chkDone:disabled { background:#9a8aa0; }
+  html.owner #chkStart { display:none !important; }
 </style>
 </head>
 <body>
@@ -115,14 +131,23 @@
   <div id="gateMsg" class="msg"></div>
   <p id="gatePend" class="hint"></p>
 </div>
+<div id="chk">
+  <div class="head"><b>✅ فحص التطبيق</b> <span id="chkCount" style="float:left"></span><progress id="chkBar" max="8" value="0"></progress></div>
+  <div class="wrap" id="chkList"></div>
+</div>
 <div id="alarm"><div class="box"><h2 id="alTitle"></h2><p id="alText"></p><div id="alBtns"></div></div></div>
 
 <div id="app" style="display:none">
   <div class="bar">
-    <span class="brand"><span class="mark"></span>كرم ستور</span>
+    <span class="brand"><a id="homeBtn" href="admin.html" title="الإدارة" style="display:none;color:#fff;text-decoration:none;font-size:22px;line-height:1">🏠</a><span class="mark"></span>كرم ستور</span>
     <span><button id="totTop" class="pill totTop num" onclick="document.getElementById('invCard').scrollIntoView({behavior:'smooth'})">🧾 0</button> <span id="shiftPill" class="pill" style="display:none"></span> <button class="pill" onclick="refreshAll()">تحديث</button> <span id="net" class="pill">…</span> <span id="pending" class="pill">كل شيء مُرسل</span></span>
   </div>
   <div class="wrap">
+    <div class="card" id="chkStart">
+      <b>✅ فحص التطبيق قبل ما نبلّش</b>
+      <div style="font-size:14px;opacity:.9">دقيقتين: الأصوات، المنبّه، المهام، تيليغرام، الموقع، وتثبيت التطبيق. بالآخر بتضغطي زر وحدة وبيوصل للإدارة إنو كل شي تمام.</div>
+      <button class="btn" onclick="chkOpen()">ابدئي الفحص</button>
+    </div>
     <div class="card" id="tgCard" style="display:none;background:#e8f4fd;border-color:#b9dcf5">
       <strong>📲 اربطي تيليغرام</strong>
       <div class="hint" style="margin:4px 0 8px">مشان يوصلك تذكير الدوام ونهايته ومطابقة الدرج حتى والموبايل مقفول. اضغطي الزر، وبتيليغرام اضغطي «Start» (أو «ابدأ»).</div>
@@ -251,7 +276,24 @@
   var K = { pin: 'shop_sale_pin', items: 'shop_items', queue: 'shop_queue', log: 'shop_log', ops: 'shop_ops', cust: 'shop_cust',
     prof: 'k_prof', att: 'k_att', attq: 'k_attq', freq: 'k_freq', pcash: 'k_pcash', drawer: 'k_drawer', tasks: 'k_tasks', day: 'k_day', ot: 'k_ot', ack: 'k_ack', week: 'k_week' };
   /* نفس الشاشة بتشتغل للمدير إذا الرابط فيه ?m=owner: بلا دوام ولا منبهات، والبيعات بتتعلّم «شاشة المدير» */
+  /* وضع المعاينة (?demo=1): نفس الشاشة ببيانات وهمية، ما بيوصل شي للنظام */
+  var DEMO = /[?&]demo=1/.test(location.search);
+  if (DEMO) (function () {
+    var tgTries = 0, d = new Date(), td = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    var tasks = [{ id: 't1', name: 'رتبي صفوف الصوف', repeat: 'كل يوم', done: false }, { id: 't2', name: 'تنظيف المحل', repeat: 'مرة وحدة', done: false }];
+    var R = { api_login: true, api_items: [{ code: '1', name: 'صوف أحمر', price: 5000, unit: 'قطعة', pu: 'قطعة', f: 1 }, { code: '2', name: 'خيط تطريز', price: 1500, unit: 'قطعة', pu: 'قطعة', f: 1 }],
+      api_customers: [], api_profile: { name: 'رغد', goal: 1000000, workStart: '11:00', clockFrom: '00:00', shiftHours: 8, shop: {}, workDays: [0, 1, 2, 3, 4, 5, 6], tg: 'https://t.me/' },
+      api_attToday: { in: '', out: '' }, api_drawer: { expected: 250000, at: 'هلأ' }, api_myWeek: { worked: 1500, required: 2880 }, api_overtime: true, api_checkDone: true, api_tgTest: true };
+    window.MOCK_API = function (fn, a) {
+      if (fn === 'api_tasks') return Promise.resolve(tasks);
+      if (fn === 'api_taskDone') { tasks.forEach(function (x) { if (x.id === a[1]) x.done = true; }); return Promise.resolve(tasks); }
+      if (fn === 'api_tgStatus') return Promise.resolve({ linked: ++tgTries > 1, link: 'https://t.me/' });
+      if (/submit|clockSync/.test(fn)) return Promise.resolve({ accepted: (a[1] || []).map(function (x) { return x.id; }) });
+      return Promise.resolve(R[fn]);
+    };
+  })();
   var OWNER = !!window.FORCE_OWNER || /[?&]m=owner/.test(location.search);   // owner.html = شاشة المدير (ملف وتطبيق منفصل)
+  if (DEMO) { Object.keys(K).forEach(function (k) { K[k] = 'demo_' + K[k]; }); var _ls = ls; window.ls = function (k, v) { return _ls(/^(demo_|o_)/.test(k) ? k : 'demo_' + k, v); }; }
   if (OWNER) { Object.keys(K).forEach(function (k) { K[k] = 'o_' + K[k]; }); document.documentElement.classList.add('owner'); document.title = 'كرم ستور — بيع المدير'; }
   var FN = OWNER ? { pin: 'dash', items: 'adm_items', customers: 'adm_customers', sales: 'adm_submitSales', ops: 'adm_submitOps', drawer: 'adm_drawer' }
                  : { pin: 'sale', items: 'api_items', customers: 'api_customers', sales: 'api_submitSales', ops: 'api_submitOps', drawer: 'api_drawer' };
@@ -369,12 +411,103 @@
     }, 250);
   }
 
+  /* ============ فحص التطبيق: رغد بتجرّب كل ميزة بضغطة، وبالآخر بيوصل تقرير للإدارة ============ */
+  var CHK = [
+    { id: 'install', t: '📲 تثبيت التطبيق', d: 'مشان يصير أيقونة وحدة عالشاشة الرئيسية ويفتح متل أي تطبيق.' },
+    { id: 'loc', t: '📍 الموقع', d: 'التطبيق بيسجّل الدخول والخروج بس من جوّا المحل. اضغطي «اسمحي» إذا سألك الموبايل.' },
+    { id: 'work', t: '⌨️ أصوات الشغل', d: 'طقطقة الكتابة، بيب الصنف، وطابعة الفاتورة. هي اللي بيسمعها الزبون وإنتِ عم تسجّلي.' },
+    { id: 'sale', t: '💰 صوت البيعة والهدف', d: 'بيرن بعد كل بيعة، وصوت خاص لما توصلي هدف اليوم.' },
+    { id: 'alarm', t: '⏰ المنبّه', d: 'قبل الدوام بنص ساعة، ونهاية الدوام، ومطابقة الدرج كل 3 ساعات. بيضل يرن لحتى تضغطي زر.' },
+    { id: 'task', t: '✨ صوت المهام', d: 'بيرن لما تجيكِ مهمة جديدة، وكل ساعة إذا في مهام لسا ما خلصت.' },
+    { id: 'tg', t: '🤖 تيليغرام', d: 'مشان يوصلك التذكير حتى والموبايل مقفول. اضغطي الزر، وبتيليغرام اضغطي «Start».' },
+    { id: 'screen', t: '🔆 الشاشة تضل شغّالة', d: 'وقت الدوام الشاشة ما بتنطفي لحالها مشان المنبهات توصل.' }];
+  var chkRes = ls('k_chkres') || {}, deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; });
+  function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  function chkMark(id, ok) { chkRes[id] = ok ? 'ok' : 'bad'; ls('k_chkres', chkRes); chkRender(); sound(ok ? 'scan' : 'tap'); }
+  function chkOpen() { unlockAudio(); if (isStandalone() && !chkRes.install) chkRes.install = 'ok'; $('chk').style.display = 'block'; chkRender(); }
+  function chkClose() { $('chk').style.display = 'none'; renderChk(); }
+  function renderChk() { var done = ls('k_chkdone'); $('chkStart').style.display = OWNER || done ? 'none' : 'block'; }
+  function yesNo(id, yes, no) {
+    return '<div class="two"><button class="btn yes" onclick="chkMark(\'' + id + '\',true)">' + (yes || 'سمعت ✓') + '</button><button class="btn no" onclick="chkMark(\'' + id + '\',false)">' + (no || 'ما سمعت') + '</button></div>';
+  }
+  function chkBody(c) {
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    switch (c.id) {
+      case 'install':
+        if (isStandalone()) return '<p>✓ التطبيق مثبّت ومفتوح من الأيقونة.</p>';
+        return (deferredInstall ? '<button class="btn" onclick="doInstall()">ثبّتي التطبيق</button>' :
+          '<p style="color:var(--ink)">' + (ios ? 'اضغطي زر المشاركة ⬆️ تحت ← «إضافة إلى الشاشة الرئيسية» ← «إضافة».' : 'اضغطي النقاط الثلاث ⋮ فوق ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».') + '<br>بعدين افتحي التطبيق من الأيقونة الجديدة وكمّلي الفحص من هناك.</p>') +
+          yesNo('install', 'ثبّتته ✓', 'ما زبط');
+      case 'loc': return '<button class="btn sec" onclick="testLoc()">جرّبي الموقع</button><p id="locMsg" style="margin-top:6px"></p>';
+      case 'work': return '<button class="btn sec" onclick="playWork()">▶ شغّلي أصوات الشغل</button>' + yesNo('work');
+      case 'sale': return '<button class="btn sec" onclick="playFile(\'sale\',1);setTimeout(function(){playFile(\'goal\',1)},2200)">▶ صوت البيعة + صوت الهدف</button>' + yesNo('sale');
+      case 'alarm': return '<button class="btn sec" onclick="testAlarm()">▶ جرّبي المنبّه</button>' + yesNo('alarm');
+      case 'task': return '<button class="btn sec" onclick="playFile(\'task\',1)">▶ صوت المهام</button>' + yesNo('task');
+      case 'tg': return '<a class="btn" id="chkTgBtn" style="display:block;text-align:center;text-decoration:none;background:#229ed9" target="_blank" href="' + ((prof && prof.tg) || '#') + '">١) افتحي تيليغرام واضغطي Start</a>' +
+          '<button class="btn sec" onclick="testTg()">٢) تأكّدي من الربط وابعتي رسالة تجربة</button><p id="tgMsg2" style="margin-top:6px"></p>' +
+          (chkRes.tgsent ? yesNo('tg', 'وصلتني الرسالة ✓', 'ما وصلت') : '');
+      case 'screen':
+        return '<p>' + ('wakeLock' in navigator ? 'الموبايل بيدعمها ✓' : '⚠ هالموبايل ما بيدعمها: من الإعدادات خلّي «إطفاء الشاشة» أطول مدة.') + '</p>' + yesNo('screen', 'تمام ✓', 'في مشكلة');
+    }
+  }
+  function chkRender() {
+    var box = $('chkList'), n = 0; box.innerHTML = '';
+    CHK.forEach(function (c, i) {
+      var r = chkRes[c.id]; if (r) n++;
+      var d = document.createElement('div'); d.className = 'step' + (r === 'ok' ? ' ok' : r === 'bad' ? ' bad' : '');
+      d.innerHTML = '<h3><span>' + (i + 1) + '. ' + c.t + '</span><span>' + (r === 'ok' ? '✅' : r === 'bad' ? '⚠️' : '⬜') + '</span></h3><p>' + c.d + '</p>' + chkBody(c);
+      box.appendChild(d);
+    });
+    var f = document.createElement('div'); f.className = 'step';
+    f.innerHTML = '<h3><span>📝 ملاحظاتك</span></h3><p>أي شي ما زبط أو مو واضح، اكتبيه هون وبيوصل للإدارة.</p><textarea id="chkNotes" rows="3" style="width:100%;padding:10px;font:inherit;border:1px solid var(--line);border-radius:10px"></textarea>' +
+      '<button class="btn" id="chkDone" onclick="chkSend()"' + (n < CHK.length ? ' disabled' : '') + '>' + (n < CHK.length ? 'كمّلي كل النقاط فوق (' + n + ' من ' + CHK.length + ')' : '✅ تأكدت من كل شي — ابعتي للإدارة') + '</button>' +
+      '<div id="chkMsg" class="msg"></div><button class="btn sec" onclick="chkClose()">رجوع للتطبيق</button>';
+    box.appendChild(f);
+    $('chkNotes').value = ls('k_chknotes') || ''; $('chkNotes').oninput = function () { ls('k_chknotes', this.value); };
+    $('chkBar').value = n; $('chkCount').textContent = n + ' / ' + CHK.length;
+  }
+  function doInstall() { if (!deferredInstall) return; deferredInstall.prompt(); deferredInstall.userChoice.then(function (r) { if (r.outcome === 'accepted') chkMark('install', true); deferredInstall = null; }); }
+  function playWork() { var w = workSnd; workSnd = true; for (var i = 0; i < 6; i++) setTimeout(function () { workSound('key'); }, i * 110); setTimeout(function () { workSound('scan'); }, 800); setTimeout(function () { workSound('print'); workSnd = w; }, 1300); }
+  function testAlarm() {
+    alarmShow('test', 'هيك بيطلع المنبّه ⏰', 'وقت الدوام بيرن 3 مرات، وبيرجع يرن كل 3 دقايق لحتى تضغطي الزر.', [{ t: 'تمام، سمعته ✓', f: function () { alarmClose(); chkMark('alarm', true); } }]);
+  }
+  function testLoc() {
+    $('locMsg').textContent = 'جارٍ تحديد الموقع…';
+    getPos(15000).then(function (pos) {
+      if (!pos) { $('locMsg').textContent = '⚠ ما قدرنا نجيب الموقع: شغّلي GPS واسمحي للتطبيق.'; return chkMark('loc', false); }
+      var s0 = prof.shop || {}, txt = '✓ الموقع شغّال (الدقة ' + Math.round(pos.acc) + ' متر)';
+      if (s0.lat) txt += ' — بعدك عن المحل ' + distM(s0.lat, s0.lng, pos.lat, pos.lng) + ' متر';
+      $('locMsg').textContent = txt; chkRes.loc = 'ok'; ls('k_chkres', chkRes); setTimeout(chkRender, 1800); sound('scan');
+    });
+  }
+  function testTg() {
+    $('tgMsg2').textContent = 'جارٍ التأكد…';
+    call('api_tgStatus', [ls(K.pin)]).then(function (st) {
+      if (!st.linked) { $('tgMsg2').textContent = '⚠ لسا ما انربط. اضغطي الزر الأزرق، وبتيليغرام اضغطي «Start»، وارجعي اضغطي هون.'; if (st.link) { prof.tg = st.link; $('chkTgBtn').href = st.link; } return; }
+      return call('api_tgTest', [ls(K.pin)]).then(function (ok) {
+        $('tgMsg2').textContent = ok ? '✓ مربوطة! بعتنالك رسالة تجربة على تيليغرام — شوفيها.' : '⚠ مربوطة بس الرسالة ما انبعتت. جرّبي كمان مرة.';
+        if (ok) { chkRes.tgsent = 1; ls('k_chkres', chkRes); chkRender(); }
+      });
+    }).catch(function (e) { $('tgMsg2').textContent = '⚠ بدها نت: ' + (e.message || ''); });
+  }
+  function chkSend() {
+    var items = CHK.map(function (c) { return { name: c.t, ok: chkRes[c.id] === 'ok' }; });
+    $('chkDone').disabled = true; $('chkDone').textContent = 'جارٍ الإرسال…';
+    call('api_checkDone', [ls(K.pin), { items: items, notes: $('chkNotes').value.trim(), device: navigator.userAgent + (isStandalone() ? ' [مثبّت]' : '') }]).then(function () {
+      ls('k_chkdone', today()); sound('goal');
+      show('chkMsg', true, '🎉 يعطيكِ العافية يا ' + prof.name + '! وصل للإدارة إنو كل شي تمام. بكرا منبلّش عالنظام بالأوقات المتفق عليها.');
+      $('chkDone').textContent = '✓ انبعت للإدارة';
+    }).catch(function (e) { $('chkDone').disabled = false; $('chkDone').textContent = '✅ تأكدت من كل شي — ابعتي للإدارة'; show('chkMsg', false, 'ما انبعت — بدها نت. ' + (e.message || '')); });
+  }
+
   /* ============ الدخول بالرمز ============ */
   function boot() {
-    if (OWNER) $('pinLbl').textContent = 'رمز لوحة التحكم (المدير)';
+    if (OWNER) { $('pinLbl').textContent = 'رمز لوحة التحكم (المدير)'; $('homeBtn').style.display = 'inline'; }
     $('otherLinks').innerHTML = OWNER ? 'مو المدير؟ <a href="index.html">تطبيق رغد</a> · <a href="admin.html">صفحة الإدارة</a>'
                                       : 'إنت المدير؟ <a href="owner.html">شاشة بيع المدير</a> · <a href="admin.html">صفحة الإدارة</a>';
     items = ls(K.items) || []; fillCust(ls(K.cust) || []);
+    if (DEMO) { if (!ls(K.pin)) ls(K.pin, 'demo'); document.title = 'معاينة — ' + document.title; var bn = document.createElement('div'); bn.textContent = '👁 معاينة — بيانات وهمية، ما بيوصل شي للنظام'; bn.style.cssText = 'position:fixed;bottom:64px;left:8px;z-index:99;background:#fff0c5;color:#6b4b00;font-size:11px;padding:3px 8px;border-radius:999px;opacity:.9;pointer-events:none'; document.body.appendChild(bn); }
     if (ls(K.pin)) start(); else $('pinView').style.display = 'block';
   }
   function login() {
@@ -391,11 +524,11 @@
       window.addEventListener('online', function () { updateStatus(); sync(); }); window.addEventListener('offline', updateStatus);
       return;
     }
-    renderAtt(); renderBasket(); renderLog(); renderChips(); renderGoal(); renderDrawer(); renderTasks(ls(K.tasks) || []); renderWeek(); renderTg(); updateStatus();
+    renderAtt(); renderBasket(); renderLog(); renderChips(); renderGoal(); renderDrawer(); renderTasks(ls(K.tasks) || []); renderWeek(); renderTg(); renderChk(); updateStatus();
     refreshAll();
     setInterval(sync, 15000);
     setInterval(tick, 20000);
-    setInterval(function () { loadTasks(); loadDrawer(); }, 5 * 60000);
+    setInterval(function () { loadTasks(); loadDrawer(); }, 5 * 60000);   // المهام كل 5 دقايق
     setInterval(function () { refreshItems(); loadProfile(); loadWeek(); }, 15 * 60000);
     window.addEventListener('online', function () { updateStatus(); sync(); });
     window.addEventListener('offline', updateStatus);
@@ -524,7 +657,7 @@
     var box = $('alBtns'); box.innerHTML = '';
     btns.forEach(function (b) { var e = document.createElement('button'); e.className = 'btn' + (b.sec ? ' sec' : ''); e.textContent = b.t; e.onclick = b.f; box.appendChild(e); });
     $('alarm').style.display = 'flex';
-    var snd = kind === 'pre' ? 'pre' : kind === 'drawer' ? 'drawer' : 'alarm';
+    var snd = kind === 'pre' ? 'pre' : kind === 'drawer' ? 'drawer' : kind === 'task' ? 'task' : 'alarm';
     sound(snd); clearInterval(alarmTimer); alarmTimer = setInterval(function () { sound(snd); }, 3 * 60000);
   }
   function alarmClose() { alarmKind = ''; clearInterval(alarmTimer); stopSound(); $('alarm').style.display = 'none'; }
@@ -543,6 +676,11 @@
       return alarmShow('end', ot ? 'خلصت ساعة الإضافي ⏰' : 'خلص دوامك يا ' + n + ' ⏰', 'إذا بدك تضلي، اضغطي دوام إضافي وبنبّهك بعد ساعة. إذا خلصتي، سجّلي خروج.', [
         { t: 'دوام إضافي (ساعة)', f: function () { var u = nowMin() + 60, a2 = att(); a2.ot = u; saveAtt(a2); alarmClose(); call('api_overtime', [ls(K.pin), hhmm(u)]).catch(function () { }); renderAtt(true); } },
         { t: 'تسجيل خروج', sec: true, f: function () { alarmClose(); endSnooze = Date.now() + 3 * 60000; clockOut(true); } }]);
+    }
+    var left = (ls(K.tasks) || []).filter(function (x) { return !x.done; }), th = Math.floor(r / 60);
+    if (left.length && th >= 1 && (a.tk || 0) < th) {                 // كل ساعة: تذكير بالمهام اللي لسا ما خلصت
+      return alarmShow('task', 'عندك ' + left.length + ' مهام لسا ما خلصت ✨', left.map(function (x) { return '• ' + x.name; }).join('\n'), [
+        { t: 'تمام، رح أعملها', f: function () { var a2 = att(); a2.tk = th; saveAtt(a2); alarmClose(); $('taskCard').scrollIntoView({ behavior: 'smooth' }); } }]);
     }
     var due = Math.floor(r / 180);
     if (due >= 1 && (a.ack || 0) < due) {
@@ -583,7 +721,15 @@
   function addToGoal(v) { var r = dayRec(); r.sum += v; var hit = !r.cel && r.sum >= (prof.goal || 1000000); if (hit) r.cel = true; ls(K.day, r); renderGoal(); return hit; }
   function loadWeek() { call('api_myWeek', [ls(K.pin)]).then(function (w) { ls(K.week, w); renderWeek(); }).catch(function () { }); }
   function renderWeek() { var w = ls(K.week); $('weekTxt').textContent = w ? 'هالأسبوع: ' + dur(w.worked) + ' من ' + dur(w.required) + ' ساعة' : ''; }
-  function loadTasks() { call('api_tasks', [ls(K.pin)]).then(function (l) { ls(K.tasks, l); renderTasks(l); }).catch(function () { }); }
+  function loadTasks() {
+    call('api_tasks', [ls(K.pin)]).then(function (l) {
+      var known = ls('k_taskids') || [], fresh = l.filter(function (x) { return !x.done && known.indexOf(x.id) < 0; });
+      ls('k_taskids', l.map(function (x) { return x.id; })); ls(K.tasks, l); renderTasks(l);
+      var a = att();
+      if (fresh.length && known.length && a.in && !a.out && !alarmKind)          // مهمة جديدة من الإدارة
+        alarmShow('task', 'مهمة جديدة ✨', fresh.map(function (x) { return '• ' + x.name; }).join('\n'), [{ t: 'تمام ✓', f: function () { alarmClose(); $('taskCard').scrollIntoView({ behavior: 'smooth' }); } }]);
+    }).catch(function () { });
+  }
   function renderTasks(list) {
     var box = $('taskList'); box.innerHTML = ''; $('taskCard').style.display = list.length ? 'block' : 'none';
     var left = list.filter(function (x) { return !x.done; });

@@ -55,6 +55,9 @@
   #pinView .logo { width:110px; height:110px; margin:0 auto 10px; border-radius:24px; background:#fcf9f0 url(icons/logo.jpg) center/cover; }
   svg text { font-family:Tahoma, Arial; }
   .full { grid-column:1/-1; }
+  .nav { display:flex; gap:6px; padding:8px 10px; background:#173841; position:sticky; top:50px; z-index:4; overflow-x:auto; }
+  .nav a { flex:1; min-width:70px; display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 4px; border-radius:12px; color:#cfe0e6; text-decoration:none; font-size:12px; background:#ffffff12; }
+  .nav a span { font-size:22px; line-height:1; } .nav a.on { background:#bfe3ee; color:#173841; font-weight:bold; }
   .attEdit { margin-top:12px; padding:10px; border-radius:12px; background:#f4f9fb; border:1px dashed var(--line); }
   .attEdit label.f { flex:1; min-width:110px; font-size:12px; color:var(--mute); display:flex; flex-direction:column; gap:3px; }
   .day { cursor:pointer; } .day.sel { outline:2px solid var(--acc); }
@@ -72,8 +75,14 @@
 <div id="app" style="display:none">
   <div class="bar">
     <span class="brand"><span class="mark"></span>إدارة كرم ستور</span>
-    <span><a class="pill" href="owner.html" style="text-decoration:none;background:#bfe3ee;color:#173841;font-weight:bold">🧾 بيع</a> <span class="pill" id="upd">…</span> <button class="pill" onclick="load()">تحديث</button></span>
+    <span><span class="pill" id="upd">…</span> <button class="pill" onclick="load()">تحديث</button></span>
   </div>
+  <nav class="nav">
+    <a class="on" href="admin.html"><span>🏠</span>الإدارة</a>
+    <a href="owner.html"><span>🧾</span>البيع</a>
+    <a id="navDash" href="#" target="_blank"><span>📈</span>الحسابات</a>
+    <a id="navSheet" href="#" target="_blank"><span>📊</span>الجدول</a>
+  </nav>
   <div class="wrap">
     <div id="topMsg" class="msg"></div>
     <div class="cols">
@@ -268,6 +277,7 @@
     // الروابط
     var base = location.href.replace(/[^/]*$/, '');
     var L = [['تطبيق البيع (لـ' + n + ')', base + 'index.html'], ['شاشة البيع (إلك)', base + 'owner.html'], ['صفحة الإدارة (إلك)', base + 'admin.html'], ['جدول الحسابات', d.links.sheet], ['لوحة التحكم القديمة', d.links.oldDash]];
+    if (d.links) { $('navDash').href = d.links.oldDash; $('navSheet').href = d.links.sheet; }
     $('links').innerHTML = L.map(function (x) { return '<div class="link"><span>' + esc(x[0]) + '</span><a target="_blank" href="' + esc(x[1]) + '">فتح</a></div>'; }).join('');
   }
   /* تعديل الدوام: بيعبّي الخانات من اليوم اللي انضغط */
@@ -297,8 +307,11 @@
     }
     box.innerHTML = '<div class="link"><span>' + (tg.boss ? '✓ إنت مربوط' : 'اربط حالك (إنت)') + '</span>' + (tg.boss ? '' : '<a target="_blank" href="' + esc(tg.bossLink) + '">افتح بتيليغرام</a>') + '</div>' +
       '<div class="link"><span>' + (tg.staff ? '✓ ' + esc(n) + ' مربوطة' : 'ابعت هالرابط لـ' + esc(n) + ' وخلّيها تضغط Start') + '</span>' + (tg.staff ? '' : '<button class="btn sec" onclick="copyLink()">نسخ الرابط</button>') + '</div>' +
-      '<button class="btn sec" style="margin-top:8px;width:100%" onclick="tgTest()">ابعت رسالة تجربة</button>';
+      '<button class="btn sec" style="margin-top:8px;width:100%" onclick="tgTest()">ابعت رسالة تجربة</button>' +
+      '<div class="row" style="margin-top:8px"><button class="btn bad" style="flex:1" onclick="tgReset(this,\'s\')">فك ربط ' + esc(n) + ' ورابط جديد</button><button class="btn bad" style="flex:1" onclick="tgReset(this,\'b\')">فك ربطي ورابط جديد</button></div>' +
+      '<p class="hint">فك الربط بيوقف الرابط القديم. البوت ما بيبعت إلا لشخصين: إنت والموظفة.</p>';
   }
+  function tgReset(b, who) { if (confirmTwice(b)) act('adm_tgReset', [who], 'tgMsg').then(function () { show('tgMsg', true, who === 's' ? 'انفك الربط. انسخ الرابط الجديد وابعته لـ' + D.staff.name : 'انفك ربطك. اضغط «افتح بتيليغرام» واضغط Start'); }); }
   function saveToken() { act('adm_setToken', [$('tok').value.trim()], 'tgMsg').then(function () { show('tgMsg', true, 'تم — هلأ اربط حالك وابعت الرابط لرغد'); }); }
   function copyLink() { var l = D.tg.staffLink; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(function () { show('tgMsg', true, 'انسخ الرابط — ابعته لـ' + D.staff.name + ' عالواتساب'); }).catch(function () { prompt('انسخ الرابط:', l); }); }
   function tgTest() { call('adm_tgTest', [ls(PIN)]).then(function (r) { show('tgMsg', r.staff || r.boss, 'المدير: ' + (r.boss ? 'وصلت ✓' : 'ما وصلت') + ' — ' + D.staff.name + ': ' + (r.staff ? 'وصلت ✓' : 'ما وصلت')); }).catch(function (e) { show('tgMsg', false, e.message); }); }
