@@ -55,6 +55,9 @@
   #pinView .logo { width:110px; height:110px; margin:0 auto 10px; border-radius:24px; background:#fcf9f0 url(icons/logo.jpg) center/cover; }
   svg text { font-family:Tahoma, Arial; }
   .full { grid-column:1/-1; }
+  .attEdit { margin-top:12px; padding:10px; border-radius:12px; background:#f4f9fb; border:1px dashed var(--line); }
+  .attEdit label.f { flex:1; min-width:110px; font-size:12px; color:var(--mute); display:flex; flex-direction:column; gap:3px; }
+  .day { cursor:pointer; } .day.sel { outline:2px solid var(--acc); }
 </style>
 </head>
 <body>
@@ -69,7 +72,7 @@
 <div id="app" style="display:none">
   <div class="bar">
     <span class="brand"><span class="mark"></span>إدارة كرم ستور</span>
-    <span><a class="pill" href="index.html?m=owner" style="text-decoration:none;background:#bfe3ee;color:#173841;font-weight:bold">🧾 بيع</a> <span class="pill" id="upd">…</span> <button class="pill" onclick="load()">تحديث</button></span>
+    <span><a class="pill" href="owner.html" style="text-decoration:none;background:#bfe3ee;color:#173841;font-weight:bold">🧾 بيع</a> <span class="pill" id="upd">…</span> <button class="pill" onclick="load()">تحديث</button></span>
   </div>
   <div class="wrap">
     <div id="topMsg" class="msg"></div>
@@ -104,6 +107,16 @@
         </div>
         <progress id="wkBar" max="2880" value="0"></progress>
         <div class="week" id="week"></div>
+        <div class="attEdit" id="attEdit">
+          <b>تعديل دوام يوم</b> <span class="hint">اضغط على أي يوم فوق، أو اختار التاريخ. (مثلاً نسيت تسجّل خروج)</span>
+          <div class="row" style="flex-wrap:wrap;margin-top:6px">
+            <label class="f">التاريخ<input id="aeDay" type="date"></label>
+            <label class="f">الدخول<input id="aeIn" type="time"></label>
+            <label class="f">الخروج<input id="aeOut" type="time"></label>
+          </div>
+          <button class="btn" style="width:100%;margin-top:8px" onclick="saveAtt()">حفظ الدوام</button>
+          <div id="aeMsg" class="msg"></div>
+        </div>
         <div class="stats">
           <div class="stat"><span class="mute">الراتب الأساسي</span><b class="num" id="wkSalary">—</b></div>
           <div class="stat"><span class="mute">الراتب المتوقع إذا كمّلت الأسبوع</span><b class="num" id="wkPay">—</b></div>
@@ -167,7 +180,7 @@
     var p = $('pin').value.trim();
     call('api_login', [p, 'dash']).then(function () { ls(PIN, p); start(); }).catch(function (e) { show('pinMsg', false, e.message || 'تعذّر الدخول'); });
   }
-  function start() { $('pinView').style.display = 'none'; $('app').style.display = 'block'; var c = ls('karam_admin_cache'); if (c) render(c); load(); setInterval(load, 120000); }
+  function start() { if (!$('aeDay').value) var t0 = new Date(); $('aeDay').value = t0.getFullYear() + '-' + ('0' + (t0.getMonth() + 1)).slice(-2) + '-' + ('0' + t0.getDate()).slice(-2); $('pinView').style.display = 'none'; $('app').style.display = 'block'; var c = ls('karam_admin_cache'); if (c) render(c); load(); setInterval(load, 120000); }
   function load() {
     $('upd').textContent = 'جارٍ التحديث…';
     call('adm_overview', [ls(PIN)]).then(function (d) { ls('karam_admin_cache', d); render(d); $('topMsg').className = 'msg'; }).catch(function (e) { $('upd').textContent = 'بدون نت — آخر نسخة'; err(e); });
@@ -215,7 +228,7 @@
       c.innerHTML = '<div></div><b class="num"></b><div class="mute"></div>';
       c.children[0].textContent = x.name; c.children[1].textContent = x.future ? '—' : dur(got);
       c.children[2].textContent = x.future ? 'جاي' : x.in ? x.in + '→' + (x.out || '…') : x.today ? 'لسا ما داومت' : x.state;
-      c.title = x.note || ''; wk.appendChild(c);
+      c.title = x.note || ''; c.onclick = function () { pickDay(x, c); }; wk.appendChild(c);
     });
     $('wkSalary').textContent = usd(w.salary);
     var sh = d.staff.shiftHours * 60, rest = futureMin;
@@ -254,8 +267,20 @@
 
     // الروابط
     var base = location.href.replace(/[^/]*$/, '');
-    var L = [['تطبيق البيع (لـ' + n + ')', base + 'index.html'], ['شاشة البيع (إلك)', base + 'index.html?m=owner'], ['صفحة الإدارة (إلك)', base + 'admin.html'], ['جدول الحسابات', d.links.sheet], ['لوحة التحكم القديمة', d.links.oldDash]];
+    var L = [['تطبيق البيع (لـ' + n + ')', base + 'index.html'], ['شاشة البيع (إلك)', base + 'owner.html'], ['صفحة الإدارة (إلك)', base + 'admin.html'], ['جدول الحسابات', d.links.sheet], ['لوحة التحكم القديمة', d.links.oldDash]];
     $('links').innerHTML = L.map(function (x) { return '<div class="link"><span>' + esc(x[0]) + '</span><a target="_blank" href="' + esc(x[1]) + '">فتح</a></div>'; }).join('');
+  }
+  /* تعديل الدوام: بيعبّي الخانات من اليوم اللي انضغط */
+  function pickDay(x, el) {
+    Array.prototype.forEach.call(document.querySelectorAll('.day.sel'), function (e) { e.classList.remove('sel'); }); if (el) el.classList.add('sel');
+    $('aeDay').value = x.day; $('aeIn').value = x.in || ''; $('aeOut').value = x.out || ''; $('aeMsg').className = 'msg';
+    $('attEdit').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function saveAtt() {
+    var day = $('aeDay').value, i = $('aeIn').value, o = $('aeOut').value;
+    if (!day || !i) return show('aeMsg', false, 'اكتب التاريخ ووقت الدخول (الخروج إذا بتعرفه)');
+    act('adm_setAtt', [day, i, o], 'aeMsg').then(function () { show('aeMsg', true, 'انحفظ ✓ ' + day + ': ' + i + ' ← ' + (o || '…') + ' — وانحسبت الساعات من جديد'); })
+      .catch(function (e) { if (/غير معروف/.test(e.message)) show('aeMsg', false, 'النظام لسا ما انحدّث (لازم «نشر» إصدار جديد بمحرّر Apps Script).'); });
   }
   function confirmTwice(b) {
     if (b._armed && Date.now() - b._armed < 4000) { b._armed = 0; return true; }

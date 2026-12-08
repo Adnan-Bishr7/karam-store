@@ -45,6 +45,7 @@ var API_ROUTES = {
   adm_setToken: function (a) { return admSetToken_(a[0], a[1]); },
   adm_tgTest: function (a) { return admTgTest_(a[0]); },
   adm_setShopLocation: function (a) { return api_setShopLocation(a[0], a[1], a[2]); },
+  adm_setAtt: function (a) { return admSetAtt_(a[0], a[1], a[2], a[3]); },
   // شاشة البيع للمدير (نفس التطبيق برابط ?m=owner): نفس دوال البيع، بس بتتعلّم «شاشة المدير»
   adm_items: function (a) { return api_items(asSale_(a[0])); },
   adm_customers: function (a) { return api_customers(asSale_(a[0])); },
@@ -89,7 +90,7 @@ function ensureSaleColors_() {
 /** روابط التطبيق الجديد بورقة الإعدادات، تحت روابط النظام القديمة (P4 لـ R7) */
 var APP_BASE = 'https://adnan-bishr7.github.io/karam-store/';
 function writeAppLinks_() {
-  var sh = sh_(SH.SET), L = [['التطبيق الجديد', '', ''], ['تطبيق رغد', '', APP_BASE + 'index.html'], ['شاشة البيع (المدير)', '', APP_BASE + 'index.html?m=owner'], ['صفحة الإدارة', '', APP_BASE + 'admin.html']];
+  var sh = sh_(SH.SET), L = [['التطبيق الجديد', '', ''], ['تطبيق رغد', '', APP_BASE + 'index.html'], ['شاشة البيع (المدير)', '', APP_BASE + 'owner.html'], ['صفحة الإدارة', '', APP_BASE + 'admin.html']];
   sh.getRange('P5:R8').setValues(L);
   for (var i = 1; i < 4; i++) sh.getRange(5 + i, 17).setFormula('=HYPERLINK("' + L[i][2] + '";"فتح ' + L[i][0] + '")');
   sh.getRange('P5').setFontWeight('bold');
@@ -158,7 +159,7 @@ function staffProfile_(pin) {
   var S = staffSettings_();
   return { name: S.staffName, goal: S.goal, workStart: S.workStart, clockFrom: S.clockFrom, shiftHours: S.shiftHours,
     shop: { lat: S.shopLat || 0, lng: S.shopLng || 0, radius: S.radius, strict: S.geoStrict },
-    workDays: STAFF.WEEK_DAYS };
+    workDays: STAFF.WEEK_DAYS, tg: prop_('TG_STAFF', '') ? '' : tgLink_('s') };
 }
 
 /* ============================================================
@@ -516,7 +517,7 @@ function tickStaff() {
       if ((!r || !r.v[1]) && nm >= ws + 15 && nm < ws + 60 && flag('nolate')) tgBoss_('⚠ ' + S.staffName + ' لسا ما سجّلت دخول (الساعة ' + hmOf_(nm) + ').');
     }
     if (r && r.v[1] && !r.v[2]) {
-      var end = endOf_(r.v[1], S), ee = r.v[8] ? Math.max(end, mins_(r.v[8])) : end, since = nm - mins_(r.v[1]);
+      var end = endOf_(r.v[1], S), ee = /^[0-9]{1,2}:[0-9]{2}$/.test(r.v[8]) ? Math.max(end, mins_(r.v[8])) : end, since = nm - mins_(r.v[1]);
       if (nm >= ee) {
         var n = n_(prop_('TGF_' + day + '_endn', '0'));
         if (n < 24) { tgStaff_('⏰ خلص دوامك يا ' + S.staffName + '.\nافتحي التطبيق: يا دوام إضافي يا تسجيل خروج.'); setProp_('TGF_' + day + '_endn', n + 1); }
@@ -623,4 +624,42 @@ function mergeStaffSheets() {
   [STAFF.TASKS, STAFF.PAY, 'الدوام'].forEach(function (nm) { var s = ss.getSheetByName(nm); if (s) s.hideSheet(); });
   ss.setActiveSheet(ss.getSheetByName(STAFF_VIEW));
   Logger.log(JSON.stringify(out)); return out;
+}
+
+/* ============================================================
+ *  11) تعديل الدوام من صفحة المدير (نسيت تسجّل خروج، أو وقت غلط)
+ *  بيكتب سطر اليوم بورقة «الدوام» وبيعيد حساب الساعات، وبيترك ملاحظة «عدّلها المدير» مع الوقت القديم.
+ * ============================================================ */
+function admSetAtt_(pin, day, inHm, outHm) {
+  checkPin_(pin, 'dash');
+  day = s_(day); inHm = s_(inHm); outHm = s_(outHm);
+  var hm = function (x) { return /^[0-9]{1,2}:[0-9]{2}$/.test(x); };
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day)) throw new Error('التاريخ غلط');
+  if (!hm(inHm)) throw new Error('اكتب وقت الدخول متل 11:00');
+  if (outHm && !hm(outHm)) throw new Error('اكتب وقت الخروج متل 18:30');
+  inHm = hmOf_(mins_(inHm)); if (outHm) outHm = hmOf_(mins_(outHm));
+  var S = staffSettings_(), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = attSheet2_(), r = attFind_(day), tot = '', ex = '', st = '';
+    if (outHm) {
+      var start = Math.max(mins_(inHm), mins_(S.workStart)), outM = mins_(outHm);
+      if (outM < mins_(inHm)) outM += 1440;
+      var total = Math.max(0, outM - start), extra = Math.max(0, outM - endOf_(inHm, S));
+      tot = (total / 60).toFixed(2); ex = (extra / 60).toFixed(2); st = extra > 5 ? 'بانتظار الموافقة' : '';
+    }
+    var old = r ? r.v : [day, '', '', '', '', '', '', '', '', '', ''];
+    var stamp = 'عدّلها المدير ' + Utilities.formatDate(new Date(), TZ, 'MM-dd HH:mm') + ' (كان ' + (old[1] || '—') + '→' + (old[2] || '—') + ')';
+    var row = [day, inHm, outHm, tot, ex, old[5], old[6], [old[7], stamp].filter(String).join(' — '), hm(old[8]) ? old[8] : '', '', st];
+    if (r) sh.getRange(r.row, 1, 1, 11).setNumberFormat('@').setValues([row]);
+    else sh.getRange(Math.max(2, sh.getLastRow() + 1), 1, 1, 11).setNumberFormat('@').setValues([row]);
+  } finally { lock.releaseLock(); }
+  try { renderStaffSheet_(); } catch (e) { }
+  return admOverview_(pin);
+}
+
+/** الشاشة القديمة (رابط script.google.com) صارت توجّه للتطبيق الجديد، مشان ما يضل حدا يبيع أو يسجّل دوام منها */
+function newAppRedirect_(owner) {
+  var url = APP_BASE + (owner ? 'owner.html' : 'index.html');
+  return HtmlService.createHtmlOutput('<div dir="rtl" style="font-family:Tahoma;text-align:center;padding:40px 16px"><h2>انتقلنا للتطبيق الجديد 🌷</h2><p>هالشاشة القديمة وقفت. افتحي التطبيق الجديد من هون:</p><p><a target="_top" style="display:inline-block;background:#882b64;color:#fff;padding:14px 22px;border-radius:12px;text-decoration:none;font-size:18px" href="' + url + '">فتح التطبيق الجديد</a></p><p style="color:#777;font-size:13px;direction:ltr">' + url + '</p></div>')
+    .setTitle('كرم ستور').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
