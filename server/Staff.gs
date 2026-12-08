@@ -663,3 +663,11 @@ function newAppRedirect_(owner) {
   return HtmlService.createHtmlOutput('<div dir="rtl" style="font-family:Tahoma;text-align:center;padding:40px 16px"><h2>انتقلنا للتطبيق الجديد 🌷</h2><p>هالشاشة القديمة وقفت. افتحي التطبيق الجديد من هون:</p><p><a target="_top" style="display:inline-block;background:#882b64;color:#fff;padding:14px 22px;border-radius:12px;text-decoration:none;font-size:18px" href="' + url + '">فتح التطبيق الجديد</a></p><p style="color:#777;font-size:13px;direction:ltr">' + url + '</p></div>')
     .setTitle('كرم ستور').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
+
+/** هالنسخة من doGet بتغطّي على القديمة بملف الرمز.gs (آخر ملف بيربح):
+ *  لوحة التحكم القديمة (?p=dash) بتضل متل ما هي، وشاشة البيع القديمة صارت بتوجّه للتطبيق الجديد. */
+function doGet(e) {
+  var route = e && e.parameter && e.parameter.p;
+  if (route !== 'dash') return newAppRedirect_(route === 'owner');
+  return HtmlService.createHtmlOutputFromFile('Dashboard').setTitle('لوحة تحكم المحل').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
