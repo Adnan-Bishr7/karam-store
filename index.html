@@ -512,7 +512,7 @@
 
   /* ============ الدخول بالرمز ============ */
   function boot() {
-    if (OWNER) { $('pinLbl').textContent = 'رمز «شاشة البيع (إلك)»'; $('homeBtn').style.display = 'inline'; }
+    if (OWNER) { $('pinLbl').textContent = 'رمز «شاشة البيع — إلك»'; $('homeBtn').style.display = 'inline'; }
     $('otherLinks').innerHTML = OWNER ? 'مو المدير؟ <a href="index.html">تطبيق رغد</a> · <a href="admin.html">صفحة الإدارة</a>'
                                       : 'إنت المدير؟ <a href="owner.html">شاشة بيع المدير</a> · <a href="admin.html">صفحة الإدارة</a>';
     items = ls(K.items) || []; fillCust(ls(K.cust) || []);
