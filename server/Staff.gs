@@ -765,7 +765,7 @@ function salePin_() { return linkVals_().ragad || readSettings_().salePin; }
 function shopLinks_() {
   var v = linkVals_();
   return [['fb', 'فيسبوك'], ['ig', 'إنستغرام'], ['wa', 'واتساب'], ['web', 'الموقع'], ['map', 'الموقع عالخريطة']]
-    .map(function (x) { return { id: x[0], name: x[1], url: v['shop_' + x[0]] || '' }; }).filter(function (x) { return /^https?:\/\//.test(x.url); });
+    .map(function (x) { var m = String(v['shop_' + x[0]] || '').match(/https?:\/\/[^\s]+/); return { id: x[0], name: x[1], url: m ? m[0] : '' }; }).filter(function (x) { return x.url; });   // بياخد الرابط حتى لو في كلام قبلو
 }
 
 function writeLinksSheet() {
