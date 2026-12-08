@@ -46,6 +46,10 @@ var API_ROUTES = {
   adm_tgTest: function (a) { return admTgTest_(a[0]); },
   adm_setShopLocation: function (a) { return api_setShopLocation(a[0], a[1], a[2]); },
   adm_setAtt: function (a) { return admSetAtt_(a[0], a[1], a[2], a[3]); },
+  adm_tgReset: function (a) { return admTgReset_(a[0], a[1]); },
+  api_tgStatus: function (a) { return staffTgStatus_(a[0]); },
+  api_tgTest: function (a) { return staffTgTest_(a[0]); },
+  api_checkDone: function (a) { return staffCheckDone_(a[0], a[1]); },
   // شاشة البيع للمدير (نفس التطبيق برابط ?m=owner): نفس دوال البيع، بس بتتعلّم «شاشة المدير»
   adm_items: function (a) { return api_items(asSale_(a[0])); },
   adm_customers: function (a) { return api_customers(asSale_(a[0])); },
@@ -529,6 +533,14 @@ function tickStaff() {
         tgStaff_('💰 وقت مطابقة الدرج.\nالمتوقع: ' + Math.round(d.expected).toLocaleString('en-US') + ' ل.س\nإذا في زيادة، سجّلي البيعة اللي نسيتيها.');
       }
     }
+    // تذكير بالمهام اللي لسا ما خلصت: كل ساعتين وقت الدوام
+    if (r && r.v[1] && !r.v[2]) {
+      var leftT = tasksToday_().filter(function (x) { return !x.done; }), slot = Math.floor((nm - mins_(r.v[1])) / 120);
+      if (leftT.length && slot >= 1 && flag('task' + slot)) tgStaff_('✨ عندك ' + leftT.length + ' مهام لسا ما خلصت:\n' + leftT.map(function (x) { return '• ' + x.name; }).join('\n') + '\nلما تخلصي وحدة اضغطي «تم ✓» بالتطبيق.');
+    }
+    // مرة وحدة بعد هالتحديث: ورقة الروابط + فك روابط تيليغرام القديمة
+    if (prop_('LINKS_V', '') !== '1') { try { writeLinksSheet(); setProp_('LINKS_V', '1'); } catch (e3) { logErr_('links', e3); } }
+    if (prop_('TG_RESET_V', '') !== '1') { tgReset_('all'); setProp_('TG_RESET_V', '1'); }
     // الجمعة الصبح: تثبيت الأسبوع اللي خلص وبعت الملخّص
     if (dow === 5 && nm >= 9 * 60 && flag('close')) {
       var sat = weekStartOf_(addDays_(day, -1)), res = closeWeek_(sat, 'تلقائي');
@@ -670,4 +682,85 @@ function doGet(e) {
   var route = e && e.parameter && e.parameter.p;
   if (route !== 'dash') return newAppRedirect_(route === 'owner');
   return HtmlService.createHtmlOutputFromFile('Dashboard').setTitle('لوحة تحكم المحل').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/* ============================================================
+ *  12) فحص التطبيق من موبايل الموظفة، تيليغرام، تذكير المهام، وورقة الروابط
+ * ============================================================ */
+function staffTgStatus_(pin) {
+  checkPin_(pin, 'sale');
+  try { if (prop_('TG_TOKEN', '') && !prop_('TG_STAFF', '')) tgPoll_(); } catch (e) { }
+  return { linked: !!prop_('TG_STAFF', ''), link: prop_('TG_STAFF', '') ? '' : tgLink_('s') };
+}
+function staffTgTest_(pin) {
+  checkPin_(pin, 'sale');
+  try { tgPoll_(); } catch (e) { }
+  return tgStaff_('🔔 تجربة من كرم ستور يا ' + staffSettings_().staffName + ' 🌷\nإذا وصلتك هالرسالة، تنبيهات تيليغرام شغّالة.');
+}
+function checkSheet_() {
+  var ss = ss_(), sh = ss.getSheetByName('فحص التطبيق');
+  if (!sh) {
+    sh = ss.insertSheet('فحص التطبيق');
+    sh.getRange(1, 1, 1, 5).setValues([['الوقت', 'الموظفة', 'النتيجة', 'الملاحظات', 'الجهاز']]).setFontWeight('bold').setBackground('#882b64').setFontColor('#ffffff');
+    sh.setRightToLeft(true); sh.setFrozenRows(1); sh.setColumnWidth(3, 420); sh.setColumnWidth(4, 320); sh.hideSheet();
+  }
+  return sh;
+}
+/** رغد ضغطت «تأكدت من كل شي»: بينكتب بورقة «فحص التطبيق» وبيوصلك عالتيليغرام مع ملاحظاتها */
+function staffCheckDone_(pin, rep) {
+  checkPin_(pin, 'sale');
+  var S = staffSettings_(), items = (rep && rep.items) || [], notes = s_(rep && rep.notes).slice(0, 1500);
+  var bad = items.filter(function (x) { return !x.ok; });
+  var line = items.map(function (x) { return (x.ok ? '✅ ' : '❌ ') + s_(x.name); }).join('\n');
+  checkSheet_().appendRow([Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), S.staffName, line, notes, s_(rep && rep.device).slice(0, 200)]);
+  setProp_('STAFF_CHECK', todayDay_());
+  tgBoss_((bad.length ? '⚠ ' + S.staffName + ' خلّصت فحص التطبيق، وفي ' + bad.length + ' شي ما زبط معها:'
+    : '✅ ' + S.staffName + ' تأكدت من كل شي بالتطبيق وأمورها تمام.\nمنبلّش بكرا عالنظام بالأوقات المتفق عليها.') + '\n\n' + line + (notes ? '\n\n📝 ملاحظاتها:\n' + notes : ''));
+  return { ok: true, boss: !!prop_('TG_BOSS', '') };
+}
+/** فك ربط تيليغرام وعمل رابط جديد ('s' الموظفة، 'b' المدير، 'all' الاتنين): الروابط القديمة بتبطل تشتغل */
+function tgReset_(who) {
+  var P = PropertiesService.getScriptProperties();
+  if (who === 's' || who === 'all') { P.deleteProperty('TG_STAFF'); setProp_('TG_CODE_S', Utilities.getUuid().replace(/-/g, '').slice(0, 10)); }
+  if (who === 'b' || who === 'all') { P.deleteProperty('TG_BOSS'); setProp_('TG_CODE_B', Utilities.getUuid().replace(/-/g, '').slice(0, 10)); }
+}
+function admTgReset_(pin, who) { checkPin_(pin, 'dash'); try { tgPoll_(); } catch (e) { } tgReset_(who === 'b' ? 'b' : 's'); return admOverview_(pin); }
+/** من المحرّر: فك كل الروابط وعمل روابط جديدة (بتنكتب بالسجل) */
+function tgResetAll() { try { tgPoll_(); } catch (e) { } tgReset_('all'); Logger.log('المدير: ' + tgLink_('b')); Logger.log('الموظفة: ' + tgLink_('s')); }
+
+/** ورقة «🔗 الروابط»: كل الروابط بمكان واحد، مع رمز QR تصوّره من الموبايل. بتنكتب لحالها، ومنك بالمحرّر: writeLinksSheet */
+function writeLinksSheet() {
+  var ss = ss_(), name = '🔗 الروابط', sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name, 0);
+  sh.clear(); sh.setRightToLeft(true); sh.setTabColor('#173841'); sh.setHiddenGridlines(true);
+  var exec = webUrl_().replace(/\/dev$/, '/exec');
+  var L = [
+    ['📱', 'تطبيق رغد', 'البيع والدوام والمهام. على موبايل رغد بس — أيقونة وحدة.', APP_BASE + 'index.html', 'رمز البيع'],
+    ['🏠', 'تطبيقي (المدير)', 'أيقونة وحدة على موبايلك والآيباد واللابتوب. منها بتتنقّل بالأزرار لشاشة البيع ولوحة الحسابات والجدول.', APP_BASE + 'admin.html', 'رمز المدير'],
+    ['🧾', 'شاشة البيع (إلك)', 'بتفتح من جوّا تطبيقك بزر 🧾 — ما بدها أيقونة لحالها.', APP_BASE + 'owner.html', 'رمز المدير'],
+    ['📈', 'لوحة الحسابات', 'الأرباح والجرد والإغلاق. بتفتح من جوّا تطبيقك بزر 📈.', exec + '?p=dash', 'رمز المدير'],
+    ['📊', 'هالجدول', 'الدفتر الأساسي.', ss.getUrl(), '']];
+  sh.setColumnWidth(1, 20); sh.setColumnWidth(2, 60); sh.setColumnWidth(3, 230); sh.setColumnWidth(4, 360); sh.setColumnWidth(5, 110); sh.setColumnWidth(6, 130);
+  sh.getRange('B1:F1').merge().setValue('كرم ستور — كل الروابط').setFontSize(18).setFontWeight('bold').setFontColor('#ffffff').setBackground('#173841').setHorizontalAlignment('center');
+  sh.setRowHeight(1, 44);
+  sh.getRange('B2:F2').merge().setValue('اضغط الاسم ليفتح. أو صوّر رمز الـQR بكاميرا الموبايل ليفتح عالموبايل. الرموز نفسها بورقة «الإعدادات» (S6 رغد، S7 إنت).').setFontColor('#4f6a73').setHorizontalAlignment('center').setWrap(true);
+  sh.setRowHeight(2, 36);
+  sh.getRange('B3:F3').setValues([['', 'الشاشة', 'شو هي', 'الرمز', 'افتح عالموبايل']]).setFontWeight('bold').setBackground('#e3eef2');
+  L.forEach(function (x, i) {
+    var r = 4 + i;
+    sh.getRange(r, 2).setValue(x[0]).setFontSize(26).setHorizontalAlignment('center');
+    sh.getRange(r, 3).setFormula('=HYPERLINK("' + x[3] + '";"' + x[1] + '")').setFontSize(14).setFontWeight('bold');
+    sh.getRange(r, 4).setValue(x[2]).setWrap(true).setFontColor('#4f6a73');
+    sh.getRange(r, 5).setValue(x[4]).setHorizontalAlignment('center');
+    sh.getRange(r, 6).setFormula('=IMAGE("https://quickchart.io/qr?size=220&margin=1&text=' + encodeURIComponent(x[3]) + '")');
+    sh.setRowHeight(r, 120);
+    sh.getRange(r, 2, 1, 5).setBackground(i % 2 ? '#f7fbfc' : '#ffffff').setVerticalAlignment('middle');
+  });
+  sh.getRange(3, 2, L.length + 1, 5).setBorder(true, true, true, true, true, true, '#cfe0e6', SpreadsheetApp.BorderStyle.SOLID);
+  sh.getRange(1, 1, 20, 6).setFontFamily('Tahoma');
+  // الروابط المتفرقة القديمة بورقة الإعدادات: بتأشّر عالورقة الجديدة (خانات الرموز بالعمود S ما بتنلمس)
+  var st = sh_(SH.SET);
+  st.getRange('P2:R3').setValues([['كل الروابط صارت بورقة «🔗 الروابط»', '', ''], ['', '', '']]);
+  st.getRange('P5:R8').setValues([['الرموز', '', ''], ['رمز تطبيق رغد ←', '', ''], ['رمز المدير (تطبيقك + شاشة البيع + لوحة الحسابات) ←', '', ''], ['', '', '']]);
+  return 'تمام ✓';
 }
