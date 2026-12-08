@@ -409,6 +409,7 @@ function staffDrawer_(pin) { checkPin_(pin, 'sale'); return drawerExpected_(); }
  * ============================================================ */
 function admOverview_(pin) {
   checkPin_(pin, 'dash');
+  try { if (prop_('TG_TOKEN', '') && (!prop_('TG_BOSS', '') || !prop_('TG_STAFF', ''))) tgPoll_(); } catch (e) { }
   var S = staffSettings_(), today = todayDay_(), r = attFind_(today), sat = weekStartOf_(today);
   var pend = attAll_().filter(function (x) { return x.v[10] === 'بانتظار الموافقة'; }).map(function (x) {
     return { day: x.v[0], in: x.v[1], out: x.v[2], minutes: Math.round(n_(x.v[4]) * 60), until: x.v[8] };
@@ -489,6 +490,7 @@ function tgPoll_() {
 }
 function admTgTest_(pin) {
   checkPin_(pin, 'dash');
+  try { tgPoll_(); } catch (e) { }                 // يربط فوراً اللي ضغط Start من شوي
   return { staff: tgStaff_('🔔 تجربة من كرم ستور — إذا وصلتك هالرسالة، التنبيهات شغّالة.'), boss: tgBoss_('🔔 تجربة — التنبيهات شغّالة.') };
 }
 function installStaffTrigger_() {
