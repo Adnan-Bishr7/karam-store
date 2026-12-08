@@ -1,6 +1,6 @@
 /* كرم ستور — بيخلّي التطبيق يفتح بدون نت.
  * بيحفظ ملفات الواجهة عالجهاز أول مرة. أي تحديث جديد: غيّر رقم النسخة تحت. */
-var VERSION = 'karam-v4';
+var VERSION = 'karam-v5';
 var FILES = ['./', 'index.html', 'admin.html', 'api.js', 'config.js', 'icons/mark.png', 'icons/logo.jpg', 'icons/icon-192.png', 'icons/icon-512.png',
   'owner.html', 'manifest-sale.webmanifest', 'manifest-admin.webmanifest', 'manifest-owner.webmanifest',
   'sounds/pre.mp3', 'sounds/welcome.mp3', 'sounds/task.mp3', 'sounds/goal.mp3', 'sounds/out.mp3', 'sounds/alarm.mp3', 'sounds/sale.mp3'];

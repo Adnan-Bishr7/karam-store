@@ -13,9 +13,12 @@
   * { box-sizing:border-box; }
   body { margin:0; font-family:Tahoma, Arial, sans-serif; background:var(--bg); color:var(--ink); font-size:16px; }
   button { font:inherit; cursor:pointer; }
-  .bar { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 14px; background:#173841; color:#fff; position:sticky; top:0; z-index:5; }
-  .brand { display:flex; align-items:center; gap:8px; font-weight:bold; }
-  .mark { width:34px; height:34px; border-radius:10px; background:#fcf9f0 url(icons/mark.png) center/cover; }
+  .bar { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 14px; padding-top:calc(10px + env(safe-area-inset-top)); background:#173841; color:#fff; position:sticky; top:0; z-index:5; box-shadow:0 2px 10px #17384133; }
+  .brand { display:flex; align-items:center; gap:10px; min-width:0; }
+  .mark { width:42px; height:42px; flex:none; border-radius:12px; background:#fcf9f0 url(icons/mark.png) center/cover; box-shadow:0 0 0 2px #ffffff22; }
+  .bname { display:flex; flex-direction:column; line-height:1.25; min-width:0; } .bname b { font-size:17px; } .bname small { font-size:12px; color:#a9c9d3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .iconbtn { width:40px; height:40px; flex:none; border-radius:50%; border:0; background:#ffffff1c; color:#fff; font-size:20px; line-height:1; }
+  .iconbtn:active { background:#ffffff33; }
   .pill { font-size:12px; padding:3px 9px; border-radius:999px; background:#ffffff22; color:#fff; border:0; }
   .wrap { max-width:1000px; margin:0 auto; padding:12px 14px 60px; }
   .cols { display:grid; gap:12px; } @media (min-width:820px) { .cols { grid-template-columns:1fr 1fr; } }
@@ -55,9 +58,26 @@
   #pinView .logo { width:110px; height:110px; margin:0 auto 10px; border-radius:24px; background:#fcf9f0 url(icons/logo.jpg) center/cover; }
   svg text { font-family:Tahoma, Arial; }
   .full { grid-column:1/-1; }
-  .nav { display:flex; gap:6px; padding:8px 10px; background:#173841; position:sticky; top:50px; z-index:4; overflow-x:auto; }
-  .nav a { flex:1; min-width:70px; display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 4px; border-radius:12px; color:#cfe0e6; text-decoration:none; font-size:12px; background:#ffffff12; }
-  .nav a span { font-size:22px; line-height:1; } .nav a.on { background:#bfe3ee; color:#173841; font-weight:bold; }
+  /* التنقّل: شريط تحت عالموبايل (متل أي تطبيق)، وأزرار فوق عالآيباد واللابتوب */
+  .nav { position:fixed; left:0; right:0; bottom:0; z-index:6; display:flex; gap:4px; background:#ffffff; border-top:1px solid var(--line);
+         padding:6px 8px calc(6px + env(safe-area-inset-bottom)); box-shadow:0 -4px 16px #1738411f; }
+  .nav a { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 0 5px; border-radius:14px; color:var(--mute); text-decoration:none; font-size:12px; }
+  .nav a span { font-size:23px; line-height:1; } .nav a.on { color:#173841; background:#e3eef2; font-weight:bold; }
+  .wrap { padding-bottom:96px !important; }
+  @media (min-width:820px) {
+    .nav { position:sticky; top:62px; bottom:auto; z-index:4; max-width:1000px; margin:0 auto; background:var(--bg); border:0; box-shadow:none; padding:12px 14px 0; gap:10px; }
+    .nav a { flex-direction:row; justify-content:center; gap:8px; font-size:15px; padding:11px; background:#fff; border:1px solid var(--line); }
+    .nav a span { font-size:19px; } .nav a.on { background:#173841; color:#fff; border-color:#173841; }
+    .wrap { padding-bottom:40px !important; }
+  }
+  .task .tag { flex:none; }
+  .week { grid-template-columns:repeat(6,minmax(0,1fr)) !important; gap:5px !important; } .day { padding:7px 2px !important; min-width:0; } .day .mute { font-size:10.5px; overflow-wrap:anywhere; line-height:1.3; }
+  @media (max-width:420px) { .day b { font-size:14px !important; } }
+  .cols { grid-template-columns:minmax(0,1fr); } .cols > * { min-width:0; }
+  @media (min-width:820px) { .cols { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+  .attEdit label.f { min-width:0 !important; flex:1 1 90px !important; } .attEdit input { padding:9px 6px; font-size:15px; }
+  #taskRep { width:auto !important; flex:none; } .row > .btn { flex:none; }
+  h2 > span:first-child { flex:1; }
   .attEdit { margin-top:12px; padding:10px; border-radius:12px; background:#f4f9fb; border:1px dashed var(--line); }
   .attEdit label.f { flex:1; min-width:110px; font-size:12px; color:var(--mute); display:flex; flex-direction:column; gap:3px; }
   .day { cursor:pointer; } .day.sel { outline:2px solid var(--acc); }
@@ -66,7 +86,7 @@
 <body>
 <div id="pinView" class="card" style="display:none">
   <div class="logo"></div>
-  <p class="mute">صفحة الإدارة — رمز لوحة التحكم</p>
+  <p class="mute">تطبيق المدير — رمز «تطبيقي (المدير)» من ورقة الروابط</p>
   <input id="pin" type="password" inputmode="numeric" autocomplete="off">
   <button class="btn" style="width:100%;margin-top:10px" onclick="login()">دخول</button>
   <div id="pinMsg" class="msg"></div>
@@ -74,8 +94,8 @@
 
 <div id="app" style="display:none">
   <div class="bar">
-    <span class="brand"><span class="mark"></span>إدارة كرم ستور</span>
-    <span><span class="pill" id="upd">…</span> <button class="pill" onclick="load()">تحديث</button></span>
+    <span class="brand"><span class="mark"></span><span class="bname"><b>إدارة كرم ستور</b><small id="upd">…</small></span></span>
+    <button class="iconbtn" onclick="load()" title="تحديث" aria-label="تحديث">⟳</button>
   </div>
   <nav class="nav">
     <a class="on" href="admin.html"><span>🏠</span>الإدارة</a>
@@ -98,7 +118,7 @@
 
       <!-- المهام -->
       <div class="card">
-        <h2>مهام <span class="nm"></span> <small id="taskCnt"></small></h2>
+        <h2><span>مهام <span class="nm"></span></span><small id="taskCnt"></small></h2>
         <div class="row">
           <input id="taskName" placeholder="مثلاً: رتّبي رف الصوف" onkeydown="if(event.key==='Enter')addTask()">
           <select id="taskRep" style="width:120px"><option>مرة وحدة</option><option>كل يوم</option></select>
@@ -109,7 +129,7 @@
 
       <!-- الأسبوع -->
       <div class="card full">
-        <h2>أسبوع <span class="nm"></span> <small id="weekRange"></small></h2>
+        <h2><span>أسبوع <span class="nm"></span></span><small id="weekRange"></small></h2>
         <div class="row" style="justify-content:space-between;flex-wrap:wrap">
           <div><span class="big num" id="wkDone">0:00</span> <span class="mute">من <span id="wkReq">48</span> ساعة</span></div>
           <div class="mute" id="wkLeft"></div>
@@ -187,7 +207,7 @@
 
   function login() {
     var p = $('pin').value.trim();
-    call('api_login', [p, 'dash']).then(function () { ls(PIN, p); start(); }).catch(function (e) { show('pinMsg', false, e.message || 'تعذّر الدخول'); });
+    call('api_login', [p, 'admin']).then(function () { ls(PIN, p); start(); }).catch(function (e) { show('pinMsg', false, e.message || 'تعذّر الدخول'); });
   }
   function start() { if (!$('aeDay').value) var t0 = new Date(); $('aeDay').value = t0.getFullYear() + '-' + ('0' + (t0.getMonth() + 1)).slice(-2) + '-' + ('0' + t0.getDate()).slice(-2); $('pinView').style.display = 'none'; $('app').style.display = 'block'; var c = ls('karam_admin_cache'); if (c) render(c); load(); setInterval(load, 120000); }
   function load() {
@@ -206,7 +226,7 @@
     $('todayTitle').textContent = n + ' اليوم'; $('todayDate').textContent = d.today;
     var a = d.att, dot = $('dot');
     if (!a.in) { dot.className = 'dot'; $('stTitle').textContent = 'لسا ما داومت'; $('stSub').textContent = 'بداية الدوام ' + d.staff.workStart; }
-    else if (!a.out) { dot.className = 'dot on'; $('stTitle').textContent = 'بالدوام من ' + a.in; $('stSub').textContent = (a.otUntil ? 'إضافي لحتى ' + a.otUntil + ' — ' : '') + (a.note || ''); }
+    else if (!a.out) { dot.className = 'dot on'; $('stTitle').textContent = 'بالدوام من ' + a.in; $('stSub').textContent = (/^[0-9]{1,2}:[0-9]{2}$/.test(a.otUntil || '') ? 'إضافي لحتى ' + a.otUntil + ' — ' : '') + (a.note || ''); }
     else { dot.className = 'dot out'; $('stTitle').textContent = 'طلعت ' + a.out; $('stSub').textContent = 'دخول ' + a.in + (a.note ? ' — ' + a.note : ''); }
     $('drawer').textContent = fmt(d.drawer.expected) + ' ل.س'; $('endAt').textContent = a.end || '—';
 
